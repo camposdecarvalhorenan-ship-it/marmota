@@ -227,9 +227,9 @@ export class Partida{
       if(fim)this.colocar(p)
       return
     }
-    const u=(+!!k.KeyD)-(+!!k.KeyA),w=(+!!k.KeyW)-(+!!k.KeyS)
-    const n=Math.hypot(u,w),foco=!!(k.aim||k.KeyQ)&&!p.carga,atira=!!(k.fire||k.KeyF)
-    const corre=!!(k.ShiftLeft||k.ShiftRight)&&w>0&&!foco&&!atira&&!p.carga
+    const u=(+!!k.KeyD)-(+!!k.KeyA)+(k.mx||0),w=(+!!k.KeyW)-(+!!k.KeyS)+(k.my||0)
+    const n=Math.hypot(u,w),foco=!!(k.aim||k.KeyQ||k.miraToque)&&!p.carga,atira=!!(k.fire||k.KeyF||k.disparoToque)
+    const corre=!!(k.ShiftLeft||k.ShiftRight||k.my>.76)&&w>0&&!foco&&!atira&&!p.carga
     const velocidade=(corre?6.35:foco?2.25:3.92)/Math.max(1,n)
     const c=Math.cos(p.yaw),s=Math.sin(p.yaw)
     if(k.deslizar&&corre&&!p.espera){

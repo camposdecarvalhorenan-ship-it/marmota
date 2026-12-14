@@ -1,5 +1,6 @@
 // A captura relativa pode ser recusada em visualizadores embutidos.
 // Sem ela, o cursor anda livremente e a borda prolonga a rotação.
+import {criarToque} from './toque.js'
 const movimento=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'])
 const atalhos=new Set([...movimento,'ShiftLeft','ShiftRight','KeyF','KeyQ','Space','KeyP','Escape','KeyM','KeyG','KeyC','KeyR','KeyE','KeyV','KeyL','KeyH','KeyT'])
 export function codigo(e){
@@ -11,9 +12,11 @@ export function codigo(e){
 export function controles(canvas,op,{partida,pausar,mapa}){
   const teclas={},pendentes=new Set()
   let anterior=null,bordaX=0,bordaY=0,capturado=false,solicitacao=0,livre=false
+  const touch=typeof document.getElementById==='function'?criarToque(canvas,op,{partida,pausar,mapa},teclas,girar):null
   const preso=()=>document.pointerLockElement===canvas
   function zerarMouse(){anterior=null;bordaX=bordaY=0}
   function soltar(){
+    touch?.ocultar()
     solicitacao++;capturado=false;zerarMouse()
     for(const k in teclas)delete teclas[k]
     pendentes.clear()
@@ -32,9 +35,10 @@ export function controles(canvas,op,{partida,pausar,mapa}){
   }
   function ativar(){
     canvas.focus({preventScroll:true})
-    canvas.style.cursor='none'
+    touch?.exibir()
+    canvas.style.cursor=touch?.ativo()?'':'none'
     zerarMouse()
-    if(livre||preso()||!canvas.requestPointerLock)return
+    if(touch?.ativo()||livre||preso()||!canvas.requestPointerLock)return
     const id=++solicitacao
     try{
       canvas.requestPointerLock()?.catch(()=>{if(id===solicitacao)falha()})
@@ -81,7 +85,7 @@ export function controles(canvas,op,{partida,pausar,mapa}){
   canvas.addEventListener('contextmenu',e=>e.preventDefault())
   canvas.addEventListener('mousedown',e=>{
     const s=partida()
-    if(!s)return
+    if(!s||touch?.ativo())return
     e.preventDefault();canvas.focus({preventScroll:true})
     if(e.button===0){teclas.fire=true;s.disparar()}
     if(e.button===2)teclas.aim=true
@@ -98,7 +102,7 @@ export function controles(canvas,op,{partida,pausar,mapa}){
   const borda=(x,tam)=>Math.max(0,1-(tam-x)/32)-Math.max(0,1-x/32)
   document.addEventListener('mousemove',e=>{
     const s=partida()
-    if(!s)return
+    if(!s||touch?.ativo())return
     const x=e.clientX,y=e.clientY
     let dx=e.movementX||0,dy=e.movementY||0
     if(!preso()){
@@ -129,5 +133,5 @@ export function controles(canvas,op,{partida,pausar,mapa}){
       }else s.simular(passo,teclas)
     }
   }
-  return {ativar,soltar,preso,simular,teclas}
+  return {touch,ativar,soltar,preso,simular,teclas}
 }

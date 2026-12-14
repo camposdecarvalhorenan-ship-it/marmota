@@ -57,6 +57,7 @@ function criarObjetos(celulas,mat){
   return celulas
 }
 export async function setores(scene,inicio){
+  const compacto=matchMedia('(pointer:coarse)').matches
   const dados=await (await fetch('./assets/setores.json')).json()
   const carregar=fila(),mat=await superficie(cores)
   const tiles=dados.setores.map(([x,z],i)=>({x,z,i}))
@@ -78,7 +79,7 @@ export async function setores(scene,inicio){
   }
   const proximos=tiles.filter(t=>distancia(t,inicio)<35).sort((a,b)=>distancia(a,inicio)-distancia(b,inicio))
   await Promise.all(proximos.map(t=>ler(t,'baixo')))
-  await Promise.all(proximos.filter(t=>distancia(t,inicio)<1).map(t=>ler(t,'alto')))
+  if(!compacto)await Promise.all(proximos.filter(t=>distancia(t,inicio)<1).map(t=>ler(t,'alto')))
   let origem=null
   const requisitar=(t,nivel)=>{
     if(carregando>=3||t.falha>performance.now())return
@@ -96,10 +97,10 @@ export async function setores(scene,inicio){
     let pronto=true
     for(const t of tiles){
       if(t.d>87)descartar(t,'baixo')
-      if(t.d>32)descartar(t,'alto')
-      if((t.d<26&&!t.baixo||t.d<1&&!t.alto)&&!t.falha)pronto=false
+      if(t.d>(compacto&&leve?10:32))descartar(t,'alto')
+      if((t.d<26&&!t.baixo||!compacto&&t.d<1&&!t.alto)&&!t.falha)pronto=false
       if(t.d<(leve?43:54))requisitar(t,'baixo')
-      if(t.d<(leve?13:18))requisitar(t,'alto')
+      if(t.d<(leve?(compacto?4:13):18))requisitar(t,'alto')
       if(!t.baixo&&!t.alto)continue
       if(t.alto)for(const c of t.alto.values()){
         const d=Math.hypot(c.x-p.x,t.z-p.z,(c.h-p.y)*1.36)

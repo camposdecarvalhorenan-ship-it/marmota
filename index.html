@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#071218">
 <title>Maré Morta • FPSO Frade</title>
 <link rel="icon" href="data:,">
@@ -11,6 +11,16 @@
 <body>
 <canvas id="mundo" tabindex="-1"></canvas>
 <canvas id="hud"></canvas><div id="troca" hidden><i></i> CARREGANDO SETOR</div>
+<div id="toque" hidden>
+<button id="mapa" aria-label="Mapa"></button>
+<div id="status"><b id="ordem"></b><div id="rota"></div><div id="recado"></div></div>
+<div id="atalhos"><button id="radio" class="combate" aria-label="Repetir rádio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v14H4zM5 7l14-5M8 11h8M8 15h3M8 18h3M16 16h.5"/></svg></button><button id="luz" class="" aria-label="Lanterna"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v4l-3 5v9H9v-9L6 7zM6 7h12M12 14v2"/></svg></button><button id="retorno" class="" aria-label="Voltar ao piso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 8M4 4v6h6"/></svg></button><button id="pausa" class="" aria-label="Pausar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button></div>
+<div id="legenda" role="status"></div>
+<button id="stick" aria-label="Movimento"><span></span></button>
+<div id="equip" class="combate"><b id="vida"></b><span id="cargas"></span></div>
+<div id="acoes" class="combate"><button id="fogo" class="" aria-label="Disparar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v6m0 8v6M2 12h6m8 0h6M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 12h.1"/></svg></button><button id="mirar" class="" aria-label="Alternar mira"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg></button><button id="carregar" class="" aria-label="Recarregar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 0 1 14-3l2 3m0-6v6h-6M20 14a8 8 0 0 1-14 3l-2-3m0 6v-6h6"/></svg></button><button id="pulso">Pulso</button></div>
+<button id="deslize">Deslizar</button><button id="usar" hidden></button>
+</div>
 <section class="screen" id="menu">
   <div id="back"></div><div id="shade"></div><canvas id="ash"></canvas>
   <header>
@@ -35,11 +45,12 @@
     <div class="secondary"><button id="controls"><svg width="24" height="20" viewBox="0 0 26 18" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="2" width="24" height="14" rx="2"/><path d="M5 6h2m2 0h2m2 0h2m2 0h3M5 9h2m2 0h2m2 0h2m2 0h3M8 12h10"/></svg>CONTROLES</button><button hidden id="exit">SAIR DA PARTIDA</button></div>
     <p id="load" role="status"></p>
   </main>
-  <footer><div><span class="led"></span> <span id="mode">MODO SOLO</span><span class="line"></span> <span id="record">RECORDE &nbsp; 000000</span></div><div class="edition">FRADE &nbsp; / &nbsp; 04</div></footer>
+  <footer><div><span class="led"></span> <span id="mode">MODO SOLO</span><span class="line"></span> <span id="record">RECORDE &nbsp; 000000</span></div><div class="edition">FRADE &nbsp; / &nbsp; 06</div></footer>
 </section>
 <dialog id="dialog">
   <form method="dialog"><button aria-label="Fechar" class="close">×</button></form>
   <article id="keys"><h2>Controles</h2>
+    <p class="guiaTouch">Use o círculo esquerdo para andar. Empurre até a borda superior para correr e toque em Deslizar. Arraste na tela para olhar. Segure o botão laranja para disparar e arraste para corrigir a mira. O botão verde aparece perto de uma interação.<br><br>Toque no radar para abrir o mapa. No topo ficam rádio, lanterna, retorno ao piso e pausa. Gire o celular para ter mais espaço.</p>
     <dl>
       <dt>Caminhar</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd>
       <dt>Olhar ao redor</dt><dd>Mouse ou setas</dd>
@@ -61,6 +72,7 @@
     <p>Aproxime-se da escada e aperte E para subir ou descer. Com o mouse livre, mova sem clicar e aproxime das bordas para continuar girando. Pressione V para tentar capturar de novo.</p>
   </article>
   <article id="config" hidden><h2>Configurações</h2>
+    <label>Controles<select id="touch"><option value="auto">Automático</option><option value="on">Tela sensível ao toque</option><option value="off">Teclado e mouse</option></select></label>
     <label>Sensibilidade <output id="sVal"></output><input type="range" id="sens" min="25" max="200" step="5"></label>
     <label>Volume <output id="vVal"></output><input type="range" id="vol" min="0" max="100" step="5"></label>
     <label>Qualidade gráfica<select id="quality"><option value="auto">Adaptativa</option><option value="low">Desempenho</option><option value="high">Alta</option></select></label>

@@ -13,3 +13,7 @@ Sirva a raiz do repositório por HTTPS como site estático, com suporte a módul
 ## Créditos
 
 Three.js r170 (licença MIT em vendor/LICENSE-Three.txt). Texturas e panorama CC0 da Poly Haven [Metal Plate 02](https://polyhaven.com/a/metal_plate_02), [Metal Plate](https://polyhaven.com/a/metal_plate) e [Festival Island Dusk](https://polyhaven.com/a/festival_island_dusk). Voz sintética em português brasileiro.
+
+## Celular
+
+Arraste o círculo esquerdo para andar. Empurre até a borda superior para correr. Arraste o cenário para olhar e segure o botão laranja para disparar. Você também pode ajustar a direção arrastando o dedo enquanto dispara. O botão verde executa a ação próxima. Toque no radar para abrir o mapa ou no rádio para repetir a mensagem. As duas orientações são suportadas. Para aparelhos híbridos, escolha o controle em Configurações.

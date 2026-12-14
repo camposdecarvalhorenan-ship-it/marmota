@@ -13,7 +13,7 @@ import {v,halo} from './model.js'
 
 const $=id=>document.getElementById(id),canvas=$('mundo'),menu=$('menu')
 const ler=()=>{try{return JSON.parse(localStorage.getItem('mare-morta1'))||{}}catch{return {}}}
-const op={sens:90,vol:45,quality:'auto',steady:false,record:0,mute:false,...ler()}
+const op={touch:'auto',sens:90,vol:45,quality:'auto',steady:false,record:0,mute:false,...ler()}
 function salvar(){try{localStorage.setItem('mare-morta1',JSON.stringify(op))}catch{}}
 let explorar=false
 let render,filmar,world,arma,s,estado='menu',anterior=0,pronto=false,pendente=false
@@ -26,14 +26,16 @@ rastro.frustumCulled=false;scene.add(rastro)
 function resolucao(){
   if(!render)return
   const ratio=op.quality==='high'?Math.min(1.66,devicePixelRatio):op.quality==='low'?.65:qualidade
-  render.setPixelRatio(Math.min(ratio,2200/innerWidth))
+  const limite=entrada.touch.ativo()&&op.quality!=='high'?Math.sqrt(800000/(innerWidth*innerHeight)):Infinity
+  render.setPixelRatio(Math.min(ratio,limite,2200/innerWidth))
   render.setSize(innerWidth,innerHeight,false)
   cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()
 }
 function resize(){ajustar();resolucao()}
 window.addEventListener('resize',resize);resize()
 function opcoes(){
-  for(const el of ['sens','vol','quality'])$(el).value=op[el]
+  for(const el of ['sens','vol','touch','quality'])$(el).value=op[el]
+  document.body.classList.toggle('mobile',op.touch==='on'||op.touch==='auto'&&matchMedia('(pointer:coarse)').matches)
   $('steady').checked=op.steady;$('sVal').textContent=op.sens+'%';$('vVal').textContent=op.vol+'%'
   $('record').textContent='RECORDE  '+String(op.record).padStart(6,'0')
   $('sound').classList.toggle('muted',op.mute||!op.vol)
@@ -45,10 +47,10 @@ $('sound').onclick=()=>{
   if(!op.vol){op.vol=45;op.mute=false}else op.mute=!op.mute
   opcoes();salvar();volume();if(!op.mute)som('kit')
 }
-for(const el of ['sens','vol','quality','steady'])$(el).oninput=()=>{
-  op[el]=el==='steady'?$(el).checked:el==='quality'?$(el).value:Number($(el).value)
+for(const el of ['sens','vol','touch','quality','steady'])$(el).oninput=()=>{
+  op[el]=el==='steady'?$(el).checked:(el==='quality'||el==='touch')?$(el).value:Number($(el).value)
   if(el==='vol'){op.mute=false;volume()}
-  if(el==='quality')resolucao()
+  if(el==='quality'||el==='touch')resolucao()
   opcoes();salvar()
 }
 function dialogo(config){
@@ -114,7 +116,8 @@ window.addEventListener('keydown',e=>{
 })
 function quadro(dt){
   const p=s.p
-  const leve=op.quality==='low'||op.quality==='auto'&&qualidade<.77
+  const toque=entrada.touch.ativo()
+  const leve=op.quality==='low'||op.quality==='auto'&&(toque||qualidade<.77)
   const pronto=world.frames(s,leve)
   $('troca').hidden=pronto
   if(!pronto)return
@@ -148,7 +151,8 @@ function quadro(dt){
   filmar(scene,cam,leve)
   if(!s.livre&&!p.travessia)arma(render,p,cam.aspect,op.steady,s)
   if(s.livre&&s.semPainel)limpar()
-  else painel(s,!entrada.preso())
+  else painel(s,!entrada.preso(),toque)
+  entrada.touch.atualizar(s)
   if(s.status!=='jogando')tela(s.status)
 }
 function loop(t){
@@ -169,7 +173,7 @@ function loop(t){
 requestAnimationFrame(loop)
 async function carregar(){
   try{
-    render=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
+    render=new T.WebGLRenderer({canvas,antialias:!entrada.touch.ativo(),powerPreference:'high-performance'})
     render.autoClear=false;resolucao();filmar=lente(render)
     arma=visor();world=await ambiente(scene)
     pronto=true;$('load').textContent='';$('btntext').textContent='JOGAR'
@@ -177,7 +181,7 @@ async function carregar(){
     else pendente=false
   }catch(e){
     pendente=false;entrada.soltar()
-    console.error(e);$('load').textContent=render?'Não foi possível carregar o mapa. Abra pelo lançador do jogo.':'Ative WebGL 2 ou tente outro navegador.'
+    console.error(e);$('load').textContent=render?'Falha ao carregar o mapa. Confira a conexão e tente de novo.':'Ative WebGL 2 ou tente outro navegador.'
     $('btntext').textContent='REABRIR';$('start').onclick=()=>location.reload()
   }
 }

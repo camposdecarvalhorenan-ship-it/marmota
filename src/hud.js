@@ -61,7 +61,7 @@ function pisos(s){
     }
   }
 }
-function radar(s){
+function radar(s,compacto=false){
   const p=s.p
   c.save();c.translate(108,105)
   ponto(0,0,79,'#031016de');c.strokeStyle='#d1e8ef73';c.lineWidth=1.3;c.stroke()
@@ -95,7 +95,7 @@ function radar(s){
   c.beginPath();c.moveTo(0,0);c.lineTo(-38,-56);c.lineTo(38,-56);c.fillStyle='#b1e5f02b';c.fill()
   c.beginPath();c.moveTo(0,-8);c.lineTo(-6,6);c.lineTo(0,3);c.lineTo(6,6);c.closePath();c.fillStyle=claro;c.fill()
   c.restore()
-  texto(setor(p.x,p.z,p.h).toUpperCase(),108,206,13,claro,'center')
+  if(!compacto)texto(setor(p.x,p.z,p.h).toUpperCase(),108,206,13,claro,'center')
 }
 function aviso(txt,y,cor=claro,tam=14){
   c.font='bold '+tam+'px '+mono
@@ -104,7 +104,7 @@ function aviso(txt,y,cor=claro,tam=14){
   bloco((w-larg)/2,y-tam-8,3,tam+19,cor)
   texto(txt,w/2,y,tam,cor,'center')
 }
-export function painel(s,livre){
+export function painel(s,livre,toque=false){
   limpar()
   const p=s.p,x=w/2,y=h/2
   const g=c.createRadialGradient(x,y,h*.24,x,y,Math.hypot(w,h)*.55)
@@ -117,6 +117,14 @@ export function painel(s,livre){
   if(p.impulso>4.53){
     c.lineWidth=8;c.strokeStyle='#8ff7fc91';c.beginPath();c.arc(x,y,(5-p.impulso)*w*1.4,0,Math.PI*2);c.stroke()
   }
+  if(toque){
+    const r=document.getElementById('mapa').getBoundingClientRect()
+    c.save()
+    c.translate((r.left+r.width/2)/scale,(r.top+r.height/2)/scale)
+    const zoom=r.width/(160*scale)
+    c.scale(zoom,zoom);c.translate(-108,-105)
+    radar(s,true);c.restore()
+  }else{
   radar(s)
   texto('Z '+(p.h+104.17).toFixed(2).replace('.',',')+' m',108,224,12,cinza,'center')
   texto('[M] MAPA   [G] VOLTAR',108,244,11,claro,'center')
@@ -146,6 +154,7 @@ export function painel(s,livre){
     if(q?.op&&dist(q,p)<4.3)texto(acao(q.op),x,116,13,'#ffcb6b','center')
   }
   if(s.dur>0)aviso(s.msg,h*.253,laranja,17)
+  }
   const dx=5+7*p.mov+8*p.kick
   c.save();c.translate(x,y)
   if(!p.carga){
@@ -156,7 +165,7 @@ export function painel(s,livre){
     }
   }else{
     c.strokeStyle=azul;c.lineWidth=2;c.beginPath();c.arc(0,0,16,-Math.PI/2,Math.PI*(1.5-2*p.carga/1.46));c.stroke()
-    texto('RECARREGANDO',0,47,12,claro,'center')
+    if(!toque)texto('RECARREGANDO',0,47,12,claro,'center')
   }
   if(p.alvo){
     for(let j=0;j<4;j++){
@@ -170,6 +179,7 @@ export function painel(s,livre){
     c.globalAlpha=1
   }
   c.restore()
+  if(toque)return
   const perto=s.porPerto()
   const op=proxima(p)
   if(p.travessia)aviso(acao(p.travessia.op)+'     [G] CANCELAR',h-117,azul)

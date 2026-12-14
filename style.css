@@ -82,3 +82,76 @@ output{float:right;font-family:var(--mono);color:#ffa388}
 #troca{position:fixed;inset:0;display:flex;gap:20px;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 60%,#15323f,#040e16);color:#eafcff;font:700 15px var(--mono);letter-spacing:3px;pointer-events:none}
 #troca i{animation:piscar .7s infinite alternate}
 @keyframes piscar{to{opacity:.2}}
+
+/* Interface de toque. A área central continua livre para girar a câmera. */
+#mundo,#toque{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none}
+.guiaTouch,.mobile #keys dl,.mobile #keys dl+p,#toque.livre .combate{display:none}
+.mobile .guiaTouch{display:block;margin-top:16px;font-size:15px;color:#e5efed}
+#toque{position:fixed;inset:0;pointer-events:none;--l:max(12px,env(safe-area-inset-left));--r:max(12px,env(safe-area-inset-right));--t:max(8px,env(safe-area-inset-top));--b:max(10px,env(safe-area-inset-bottom));--d:clamp(42px,12vmin,58px);--pad:clamp(102px,30vmin,148px);font:700 12px Arial,sans-serif;text-shadow:0 1px 4px #000}
+#toque button{pointer-events:auto;touch-action:none;border:1px solid #cfedee80;border-radius:50%;background:#07182299;width:var(--d);height:var(--d);letter-spacing:.2px;font-size:11px;-webkit-tap-highlight-color:transparent}
+#toque svg{width:52%;height:52%;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#toque button.pressionado,#toque .ligada{color:#84fbe9;border-color:#73ffdd;background:#0e635eaa}
+#toque #mapa{position:absolute;top:var(--t);left:var(--l);width:calc(var(--d)*1.85);height:calc(var(--d)*1.85);background:none}
+#atalhos{position:absolute;top:var(--t);right:var(--r);display:flex;gap:5px}
+#pausa svg{stroke-width:4}
+#status,#legenda,#equip{position:absolute;left:50%;transform:translateX(-50%);text-align:center;background:#04131cce;border-radius:5px;line-height:1.35}
+#status{top:var(--t);padding:5px 10px;max-width:40%;border-top:2px solid #ff713d}
+#rota{color:#89ffc6}
+#recado{color:#ffab70;font-size:10px}
+#legenda{bottom:var(--b);width:min(46vw,460px);font-size:13px;padding:5px 8px;border-left:2px solid #76ffc4}
+#legenda:empty,#recado:empty{display:none}
+#toque #stick{position:absolute;left:calc(var(--l) + 12px);bottom:calc(var(--b) + 6px);width:var(--pad);height:var(--pad);background:radial-gradient(circle,#b3e4eb25 0 48%,#0b212b70 50%);border:2px solid #e3fcff60}
+#stick:after{content:'⌃';position:absolute;top:0;font-size:20px;color:#80f6e4}
+#stick span{width:43%;height:43%;border-radius:50%;background:#d1ebf470;border:1px solid #eeffffc9;pointer-events:none}
+#equip{left:var(--l);transform:none;top:calc(var(--t) + var(--d)*1.85 + 4px);padding:4px 6px;font:700 12px var(--mono)}
+#vida{color:#7af3e2;margin-right:8px}
+#vida.critica{color:#ff784d}
+#acoes{position:absolute;bottom:var(--b);right:var(--r);width:calc(var(--d)*3.2);height:calc(var(--d)*3.15);pointer-events:none}
+#acoes button{position:absolute}
+#toque #fogo{height:calc(1.52*var(--d));width:calc(1.52*var(--d));background:#ee521ac4;border:2px solid #ffc6aa;right:0;bottom:calc(var(--d)*.78)}
+#toque #fogo.pressionado{background:#ff713d;color:white}
+#mirar{top:0;left:10%}
+#carregar{bottom:0;left:36%}
+#pulso{bottom:32%;left:0;color:#8df9ff}
+#toque #deslize{position:absolute;bottom:calc(var(--b) + var(--pad) + 14px);left:calc(var(--l) + var(--pad)*.6);height:40px;width:72px;border-radius:22px}
+#toque #usar{position:absolute;right:var(--r);bottom:calc(var(--b) + var(--d)*3.22);width:calc(var(--d)*3.45);border-radius:22px;color:#061d18;background:#78ffc7ed;text-transform:uppercase;font-size:12px;padding:0 4px}
+.mobile #troca{z-index:2}
+.mobile main{max-width:86vw}
+.mobile header{top:max(8px,env(safe-area-inset-top));left:max(var(--margin),env(safe-area-inset-left));right:max(var(--margin),env(safe-area-inset-right))}
+.mobile .alt #mission{max-width:min(72vw,420px)}
+.mobile #comandos{margin-top:8px;background:#07181f;padding:4px 0}
+.mobile #locais{max-height:34dvh;overflow:auto;overscroll-behavior:contain}
+.mobile #carta{max-height:96dvh}
+.mobile #locais button,.mobile #comandos button,.mobile .close{min-height:40px}
+.mobile #carta h2{font-size:22px;margin:0 36px 0 0}
+.mobile #carta .kicker{display:none}
+@media(orientation:portrait){
+ #status{top:calc(var(--t) + var(--d) + 10px);left:auto;right:var(--r);transform:none;max-width:61%;text-align:right}
+ #legenda{width:90vw;bottom:calc(var(--b) + var(--d)*4.6)}
+ .mobile .alt h1{font-size:13vw}
+ .mobile main{bottom:max(12%,env(safe-area-inset-bottom))}
+ .mobile #locais{grid-template-columns:repeat(3,1fr)}
+ .mobile .chaves{gap:10px;font-size:10px}
+ .mobile #mission,.mobile #result{font-size:13px}
+}
+@media(orientation:landscape) and (max-height:560px){
+ .mobile main{left:max(5vw,env(safe-area-inset-left));top:53%}
+ .mobile .brand{display:none}
+ .mobile header{justify-content:flex-end}
+ .mobile h1,.mobile .alt h1{font-size:13vh;margin:1.5vh 0}
+ .mobile #mission{line-height:1.25;font-size:12px}
+ .mobile #result{font-size:11px}
+ .mobile .secondary button{min-height:32px}
+ .mobile .play{margin-top:1.5vh}
+ .mobile #load{top:70%;left:255px;width:36vw}
+ .mobile #plano{max-height:25dvh}
+ .mobile #locais{max-height:calc(71dvh - 148px)}
+ .mobile .chaves{margin:5px 0}
+ .mobile #carta{padding:12px 16px}
+ #status{left:44%;max-width:36%;font-size:11px}
+ #legenda{width:calc(100vw - var(--l) - var(--r) - 6.8 * var(--d));font-size:12px}
+}
+@media(orientation:landscape) and (max-height:365px){
+ #toque #deslize{left:calc(var(--l) + 120px);bottom:calc(var(--b) + 99px)}
+ #toque #usar{bottom:calc(var(--b) + 135px)}
+}

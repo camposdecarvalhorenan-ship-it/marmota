@@ -84,7 +84,9 @@ output{float:right;font-family:var(--mono);color:#ffa388}
 @keyframes piscar{to{opacity:.2}}
 
 /* Interface de toque. A área central continua livre para girar a câmera. */
-#mundo,#toque{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none}
+/* Toques rápidos não ampliam os menus. As listas ainda rolam e aceitam pinça. */
+html,body,.screen,dialog,button,#locais,#plano{touch-action:manipulation}
+#hud,#toque *,#mundo,#toque{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none}
 .guiaTouch,.mobile #keys dl,.mobile #keys dl+p,#toque.livre .combate{display:none}
 .mobile .guiaTouch{display:block;margin-top:16px;font-size:15px;color:#e5efed}
 #toque{position:fixed;inset:0;pointer-events:none;--l:max(12px,env(safe-area-inset-left));--r:max(12px,env(safe-area-inset-right));--t:max(8px,env(safe-area-inset-top));--b:max(10px,env(safe-area-inset-bottom));--d:clamp(42px,12vmin,58px);--pad:clamp(102px,30vmin,148px);font:700 12px Arial,sans-serif;text-shadow:0 1px 4px #000}

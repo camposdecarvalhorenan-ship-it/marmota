@@ -84,6 +84,14 @@ export function criarToque(canvas,op,{partida,pausar,mapa},teclas,girar){
   el('pausa').onclick=()=>{if(partida())pausar()}
   el('mapa').onclick=()=>{if(partida())mapa()}
   for(const alvo of [canvas,ui]){
+    // No WebKit, consumir o toque nativo depois da ação por Pointer Events.
+    // Mapa e pausa usam o clique nativo para evitar toques através do menu.
+    alvo.addEventListener('touchend',e=>{
+      if(!ui.hidden&&e.cancelable&&!e.target.closest('#mapa,#pausa'))e.preventDefault()
+    },{passive:false})
+    alvo.addEventListener('gesturestart',e=>{
+      if(!ui.hidden&&e.cancelable)e.preventDefault()
+    },{passive:false})
     alvo.addEventListener('pointerdown',inicio)
     alvo.addEventListener('pointermove',mover)
     for(const evt of ['pointerup','pointercancel','lostpointercapture'])alvo.addEventListener(evt,fim)

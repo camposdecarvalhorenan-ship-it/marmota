@@ -131,7 +131,7 @@ function quadro(dt){
   }
   for(const [id,e] of modelos)if(!s.inimigos.includes(e)){scene.remove(e.mesh);modelos.delete(id)}
   const balanco=op.steady?0:p.mov*(1-.77*p.foco)
-  cam.fov=74-24*p.foco+p.corre*6;cam.updateProjectionMatrix()
+  cam.fov=74-24*p.foco+(toque?0:p.corre*6);cam.updateProjectionMatrix()
   cam.position.set(p.x,p.y+balanco*.023*Math.sin(p.fase*2),p.z)
   cam.rotation.set(p.pitch,p.yaw,.005*balanco*Math.cos(p.fase),'YXZ')
   for(const ev of s.eventos){

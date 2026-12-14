@@ -176,23 +176,31 @@ export class Partida{
       this.eventos.push({tipo:'abate'})
     }
   }
-  disparar(){
+  disparar(automatico=false){
     const p=this.p
-    if(this.livre||p.travessia||p.tiro>0||p.carga)return
+    if(this.livre||this.fim&&automatico||p.travessia||p.tiro>0||p.carga)return
     if(!p.mun){
       if(!p.res){this.aviso('SEM CARGAS  •  PROCURE UMA CAIXA AZUL',1);p.tiro=.35}
       else this.recarregar()
       return
     }
-    p.mun--;p.tiro=.115;p.flash=.07;p.kick=1
     const u=mira(p)
-    let melhor=limite(p.x,p.y,p.z,u.x,u.y,u.z),inimigo=null,critico=false
+    let melhor=74,inimigo=null,critico=false
     for(const e of this.inimigos)if(!e.morto){
       const x=e.x-p.x,z=e.z-p.z,s=e.escala
       const cabeca=raio(x+.258*s*Math.sin(e.angulo),1.59*s-p.y+e.h,z+.258*s*Math.cos(e.angulo),.252*s,u)
       const tronco=Math.min(raio(x,1.22*s-p.y+e.h,z,.375*s,u),raio(x,.85*s-p.y+e.h,z,.34*s,u),raio(x,.42*s-p.y+e.h,z,.32*s,u))
       if(Math.min(tronco,cabeca)<melhor){melhor=Math.min(tronco,cabeca);inimigo=e;critico=cabeca<=tronco}
     }
+    // Primeiro verificar os infectados. Sem alvo, o modo automático
+    // dispensa o cálculo de colisões com o cenário e não gasta cargas.
+    if(automatico&&!inimigo)return
+    const parede=limite(p.x,p.y,p.z,u.x,u.y,u.z)
+    if(parede<=melhor){
+      if(automatico)return
+      melhor=parede;inimigo=null
+    }
+    p.mun--;p.tiro=.115;p.flash=.07;p.kick=1
     if(inimigo)this.atingir(inimigo,critico?96:34,critico)
     this.eventos.push({tipo:'pulso',atingiu:!!inimigo,x:p.x+u.x*melhor,y:p.y+u.y*melhor,z:p.z+u.z*melhor})
     if(!p.mun)this.recarregar()
@@ -252,6 +260,7 @@ export class Partida{
     p.kick*=Math.exp(-dt*21)
     if(m>.25&&!p.passo&&!p.slide){p.passo=corre?.27:.38;this.eventos.push({tipo:'passo'})}
     if(atira)this.disparar()
+    else if(k.autoToque)this.disparar(true)
   }
   perseguir(e,dt){
     if(e.morto){e.morto+=dt;return}

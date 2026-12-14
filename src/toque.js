@@ -7,13 +7,14 @@ export function criarToque(canvas,op,{partida,pausar,mapa},teclas,girar){
   const dedos=new Map(),stick=el('stick'),botao=el('usar')
   const escrever=(id,v)=>{const n=el(id);if(n.textContent!==v)n.textContent=v}
   const ativo=()=>op.touch==='on'||(op.touch==='auto'&&matchMedia('(pointer:coarse)').matches)
+  const automatico=()=>op.tiroMovel!=='manual'
   let mira=false
   function limpar(){
     for(const d of dedos.values())d.alvo.classList.remove('pressionado')
     dedos.clear()
     stick.firstElementChild.style.transform=''
     teclas.mx=teclas.my=0
-    mira=teclas.miraToque=teclas.disparoToque=false
+    mira=teclas.miraToque=teclas.disparoToque=teclas.autoToque=false
     el('mirar').classList.remove('pressionado')
   }
   function exibir(){
@@ -22,6 +23,7 @@ export function criarToque(canvas,op,{partida,pausar,mapa},teclas,girar){
     ui.hidden=!s||!ativo()
     if(!ui.hidden){
       ui.classList.toggle('livre',s.livre)
+      ui.classList.toggle('assistido',automatico()&&!s.livre)
       atualizar(s)
     }
   }
@@ -48,6 +50,7 @@ export function criarToque(canvas,op,{partida,pausar,mapa},teclas,girar){
       teclas.mx=teclas.my=0
       stick.firstElementChild.style.transform=''
     }
+    if(d.id==='olhar')teclas.autoToque=false
     if(d.id==='fogo')teclas.disparoToque=false
     if(d.id!=='mirar')d.alvo.classList.remove('pressionado')
   }
@@ -70,6 +73,11 @@ export function criarToque(canvas,op,{partida,pausar,mapa},teclas,girar){
         d.x=b.left+b.width/2;d.y=b.top+b.height/2;d.r=b.width*.34
         mover(e);break
       }
+      case 'olhar':
+        // A área inicial define o gesto até soltar, mesmo cruzando um botão.
+        teclas.autoToque=automatico()&&!s.livre&&!s.fim&&e.clientX>=innerWidth*.5
+        if(teclas.autoToque)s.disparar(true)
+        break
       case 'fogo':teclas.disparoToque=true;s.disparar();break
       case 'mirar':mira=!mira;teclas.miraToque=mira;alvo.classList.toggle('pressionado',mira);break
       case 'usar':if(s.p.travessia)s.recuperar();else s.usar();break
@@ -116,7 +124,11 @@ export function criarToque(canvas,op,{partida,pausar,mapa},teclas,girar){
     escrever('ordem',s.livre?'Exploração':(s.fim?'Resgate':s.nivel+'/5')+' · '+o.acao)
     escrever('rota',alvo?seta+' '+alvo.nome+' · '+Math.round(distancia(p,alvo))+' m':'')
     escrever('legenda',s.legenda?'RÁDIO  /  '+s.legenda:'')
-    escrever('recado',s.dur&&!s.livre?s.msg:'')
+    const auto=automatico()&&!s.livre&&!s.fim
+    const dica=auto&&s.t<9&&!p.abates?'Arraste à direita para mirar e atirar':''
+    escrever('recado',s.dur&&!s.livre?s.msg:dica)
+    escrever('modoTiro',auto?'AUTO':'')
+    el('modoTiro').classList.toggle('ativo',auto&&!!teclas.autoToque)
   }
   return {ativo,exibir,atualizar,ocultar(){limpar();ui.hidden=true}}
 }

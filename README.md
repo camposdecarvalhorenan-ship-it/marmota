@@ -16,4 +16,4 @@ Three.js r170 (licença MIT em vendor/LICENSE-Three.txt). Texturas e panorama CC
 
 ## Celular
 
-Arraste o círculo esquerdo para andar. Empurre até a borda superior para correr. Arraste o cenário para olhar e segure o botão laranja para disparar. Você também pode ajustar a direção arrastando o dedo enquanto dispara. O botão verde executa a ação próxima. Toque no radar para abrir o mapa ou no rádio para repetir a mensagem. As duas orientações são suportadas. Para aparelhos híbridos, escolha o controle em Configurações.
+Arraste o círculo esquerdo para andar. Empurre até a borda superior para correr. Arraste na metade direita para olhar e mantenha o dedo na tela para disparar automaticamente sobre infectados visíveis na mira. Solte para parar. Comece na metade esquerda para apenas olhar. O botão laranja permite disparar manualmente. Em Configurações, escolha Disparo no celular para mudar o modo. O botão verde executa a ação próxima. Toque no radar para abrir o mapa ou no rádio para repetir a mensagem. As duas orientações são suportadas. Para aparelhos híbridos, escolha o controle em Configurações.

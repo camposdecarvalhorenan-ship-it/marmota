@@ -157,3 +157,18 @@ html,body,.screen,dialog,button,#locais,#plano{touch-action:manipulation}
  #toque #deslize{left:calc(var(--l) + 120px);bottom:calc(var(--b) + 99px)}
  #toque #usar{bottom:calc(var(--b) + 135px)}
 }
+
+/* Com o disparo assistido, reservar a área de giro para o polegar direito. */
+body:not(.mobile) .modoMovel,#modoTiro:empty{display:none}
+#modoTiro{display:inline-block;font-size:10px;letter-spacing:.5px;padding:2px 4px;color:#ffc095;border:1px solid #ff995d99;border-radius:4px;margin-left:7px}
+#modoTiro.ativo{background:#79ffd3;border-color:#79ffd3;color:#031f1b;text-shadow:none}
+#toque.assistido #fogo{width:calc(1.14*var(--d));height:calc(1.14*var(--d));bottom:0;right:0;background:#bf4314aa}
+#toque.assistido #carregar{bottom:0;left:31%}
+#toque.assistido #mirar{left:auto;right:0;top:auto;bottom:calc(1.26*var(--d))}
+#toque.assistido #pulso{bottom:calc(1.16*var(--d));left:31%}
+#toque.assistido #usar{bottom:calc(var(--b) + 2.52*var(--d))}
+@media(orientation:portrait) and (max-width:420px){
+ #modoTiro{display:table;margin:4px auto 0}
+ #equip{max-width:33vw}
+ #toque.assistido #usar{bottom:calc(var(--b) + 3.2*var(--d));width:43vw}
+}

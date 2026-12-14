@@ -13,7 +13,7 @@ import {v,halo} from './model.js'
 
 const $=id=>document.getElementById(id),canvas=$('mundo'),menu=$('menu')
 const ler=()=>{try{return JSON.parse(localStorage.getItem('mare-morta1'))||{}}catch{return {}}}
-const op={touch:'auto',sens:90,vol:45,quality:'auto',steady:false,record:0,mute:false,...ler()}
+const op={tiroMovel:'auto',touch:'auto',sens:90,vol:45,quality:'auto',steady:false,record:0,mute:false,...ler()}
 function salvar(){try{localStorage.setItem('mare-morta1',JSON.stringify(op))}catch{}}
 let explorar=false
 let render,filmar,world,arma,s,estado='menu',anterior=0,pronto=false,pendente=false
@@ -34,7 +34,7 @@ function resolucao(){
 function resize(){ajustar();resolucao()}
 window.addEventListener('resize',resize);resize()
 function opcoes(){
-  for(const el of ['sens','vol','touch','quality'])$(el).value=op[el]
+  for(const el of ['sens','vol','touch','tiroMovel','quality'])$(el).value=op[el]
   document.body.classList.toggle('mobile',op.touch==='on'||op.touch==='auto'&&matchMedia('(pointer:coarse)').matches)
   $('steady').checked=op.steady;$('sVal').textContent=op.sens+'%';$('vVal').textContent=op.vol+'%'
   $('record').textContent='RECORDE  '+String(op.record).padStart(6,'0')
@@ -47,8 +47,8 @@ $('sound').onclick=()=>{
   if(!op.vol){op.vol=45;op.mute=false}else op.mute=!op.mute
   opcoes();salvar();volume();if(!op.mute)som('kit')
 }
-for(const el of ['sens','vol','touch','quality','steady'])$(el).oninput=()=>{
-  op[el]=el==='steady'?$(el).checked:(el==='quality'||el==='touch')?$(el).value:Number($(el).value)
+for(const el of ['sens','vol','touch','tiroMovel','quality','steady'])$(el).oninput=()=>{
+  op[el]=el==='steady'?$(el).checked:(el==='quality'||el==='touch'||el==='tiroMovel')?$(el).value:Number($(el).value)
   if(el==='vol'){op.mute=false;volume()}
   if(el==='quality'||el==='touch')resolucao()
   opcoes();salvar()

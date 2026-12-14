@@ -172,3 +172,6 @@ body:not(.mobile) .modoMovel,#modoTiro:empty{display:none}
  #equip{max-width:33vw}
  #toque.assistido #usar{bottom:calc(var(--b) + 3.2*var(--d));width:43vw}
 }
+
+#explorar{padding-inline:14px;letter-spacing:.9px}
+@media(max-width:380px){.brand{letter-spacing:.06em;gap:6px}.brand svg{width:26px}.settings{gap:5px}}

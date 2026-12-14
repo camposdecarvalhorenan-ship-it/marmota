@@ -129,7 +129,7 @@ export function painel(s,livre,toque=false){
   texto('Z '+(p.h+104.17).toFixed(2).replace('.',',')+' m',108,224,12,cinza,'center')
   texto('[M] MAPA   [G] VOLTAR',108,244,11,claro,'center')
   texto('[L] LANTERNA  '+(s.lanterna?'LIGADA':'DESLIGADA'),108,262,11,s.lanterna?azul:cinza,'center')
-  if(s.livre)aviso('EXPLORAÇÃO   /   FRADE',54,azul)
+  if(s.livre)aviso('EXPLORAÇÃO   /   FPSO BOTAFOGO',54,azul)
   else{
   const vivos=s.inimigos.reduce((n,e)=>n+Number(!e.morto),0)
   bloco(x-130,28,260,39)

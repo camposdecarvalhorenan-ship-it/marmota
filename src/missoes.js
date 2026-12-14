@@ -3,7 +3,7 @@ import {ajuste,resgate} from './map.js'
 // Objetivos fictícios, definidos somente no espaço local do jogo.
 export const ordens=[
   ['saude','Kit médico','Coletar kit médico',0,-14,
-    'Frade, aqui é a Central. Pegue o kit médico na Avenida Brasil. Siga a marca verde.'],
+    'FPSO BOTAFOGO, aqui é a Central. Pegue o kit médico na Avenida Brasil. Siga a marca verde.'],
   ['energia','Energia · M04','Reativar energia',-10,-30,
     'Kit recebido. A unidade está sem energia. Vá ao módulo M zero quatro e reative o painel.'],
   ['ar','Respiração autônoma','Equipar respirador',0,-46,

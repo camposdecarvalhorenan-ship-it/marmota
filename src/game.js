@@ -69,8 +69,8 @@ function tela(modo){
   $('explorar').hidden=modo!=='menu';menu.hidden=false;menu.classList.toggle('alt',modo!=='menu')
   const pausa=modo==='pausa',inicio=modo==='menu',venceu=modo==='salvo'
   $('title').innerHTML=inicio?htmlInicial:pausa?'<span>JOGO</span><span>PAUSADO</span>':venceu?'<span>RESGATE</span><span>CONCLUÍDO</span>':'<span>FIM DE</span><span>JOGO</span>'
-  $('type').textContent=inicio?'SOBREVIVÊNCIA':pausa?'FPSO FRADE':venceu?'MISSÃO CUMPRIDA':'SOBREVIVÊNCIA'
-  $('mission').innerHTML=inicio?missao:pausa?(s.objetivo?.fala||'A partida está pausada.'):venceu?'Você deixou o Frade com vida.':'Os infectados tomaram o convés.'
+  $('type').textContent=inicio?'SOBREVIVÊNCIA':pausa?'FPSO BOTAFOGO':venceu?'MISSÃO CUMPRIDA':'SOBREVIVÊNCIA'
+  $('mission').innerHTML=inicio?missao:pausa?(s.objetivo?.fala||'A partida está pausada.'):venceu?'Você deixou o FPSO BOTAFOGO com vida.':'Os infectados tomaram o convés.'
   $('result').textContent=inicio?'':s.livre?'EXPLORAÇÃO':s.concluidas+'/5 MISSÕES'+'   /   '+s.p.abates+(s.p.abates===1?' ABATE':' ABATES')+'   /   '+s.p.pontos+' PTS'
   $('btntext').textContent=inicio?'JOGAR':pausa?'VOLTAR':'REPETIR'
   $('exit').hidden=inicio;$('exit').textContent=pausa?'SAIR DA PARTIDA':'MENU INICIAL'

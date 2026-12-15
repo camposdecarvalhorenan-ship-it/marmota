@@ -15,6 +15,9 @@ export function quadroCena(dt){
  if(!locucao)return
  locucao.t+=dt
  radio(locucao)
+ if(locucao.legendaEl && locucao.legenda && locucao.legendaEl.textContent!==locucao.legenda)
+   locucao.legendaEl.textContent=locucao.legenda
+ if(locucao.transmissao.fim)locucao.aoFim?.()
 }
 export function fecharCena(){
  palco.hidden=true;palco.replaceChildren()
@@ -22,9 +25,9 @@ export function fecharCena(){
  document.body.classList.remove('respirando','emergencia')
  if(locucao){pausarRadio();locucao=null}
 }
-function falar(ordem){
+function falar(ordem,aoFim){
  pausarRadio()
- locucao={t:0,transmissao:{ordem}}
+ locucao={t:0,transmissao:{ordem},aoFim,legendaEl:palco.querySelector(".trecho")}
  radio(locucao)
 }
 function abrir(tipo,rotulo,titulo,corpo,acoes){
@@ -42,6 +45,13 @@ function abrir(tipo,rotulo,titulo,corpo,acoes){
 }
 const fala=o=>'<blockquote><b>◉ &nbsp; '+o.voz.toUpperCase()+' &nbsp; / &nbsp; RÁDIO</b>'+o.fala+'</blockquote>'
 export function abertura(prosseguir){
+ const continuar=()=>chamadaHelena(prosseguir)
+ abrir('comandante','Operação Última Barreira','Última transmissão',
+   '<p>01:32 &nbsp; / &nbsp; Gravação recuperada</p><blockquote><b>◉ &nbsp; COMANDANTE &nbsp; / &nbsp; RÁDIO</b><span class="trecho">Atenção à tripulação!</span></blockquote>',
+   [['Pular transmissão',continuar]])
+ falar(extras.comandante,continuar)
+}
+function chamadaHelena(prosseguir){
  abrir('intro','Operação Última Barreira','Sem contato',`<p>Última transmissão &nbsp; 01:32</p>
  <p>A tempestade isolou a unidade. A tripulação está infectada. Para trazer o helicóptero, recupere cinco barreiras e encontre os sobreviventes.</p>${fala(extras.inicio)}`,[['Responder a Helena',prosseguir]])
  falar(extras.inicio)

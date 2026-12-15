@@ -12,7 +12,7 @@ Sirva a raiz do repositório por HTTPS como site estático, com suporte a módul
 
 ## Créditos
 
-Three.js r170 (licença MIT em vendor/LICENSE-Three.txt). Texturas e panorama CC0 da Poly Haven [Metal Plate 02](https://polyhaven.com/a/metal_plate_02), [Metal Plate](https://polyhaven.com/a/metal_plate) e [Festival Island Dusk](https://polyhaven.com/a/festival_island_dusk). Voz sintética em português brasileiro.
+Three.js r170 (licença MIT em vendor/LICENSE-Three.txt). Texturas e panorama CC0 da Poly Haven [Metal Plate 02](https://polyhaven.com/a/metal_plate_02), [Metal Plate](https://polyhaven.com/a/metal_plate) e [Festival Island Dusk](https://polyhaven.com/a/festival_island_dusk). As 29 transmissões usam vozes neurais em português brasileiro. A abertura com o comandante pode ser pulada. Durante as missões, as legendas acompanham as frases do rádio mesmo com o som desligado.
 
 ## Celular
 

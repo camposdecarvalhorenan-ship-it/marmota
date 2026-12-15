@@ -26,6 +26,7 @@ export const etapas=[
  [10,'resgate','Heliponto','Embarcar',0,187,'Pouso confirmado. Helena está a bordo. Última chamada para embarque!',piloto]
 ].map(([numero,id,nome,acao,x,z,fala,voz='Helena'])=>({numero,id,nome,acao,x,z,fala,voz}))
 export const extras={
+ comandante:{id:'comandante',voz:'Comandante',fala:'Atenção à tripulação! Aqui é o comandante do Botafogo. Perdemos contato com a sala de controle. Ainda temos sobreviventes a bordo! Preciso que você mantenha a calma. A segurança da unidade depende de você. Não vamos deixar ninguém pra trás! Repito… Ninguém ficará pra trás.'},
  inicio:{id:'inicio',voz:'Helena',fala:'Alguém na escuta? A tempestade cortou o sinal. O surto chegou à casaria. Estou isolada. Responda!'},
  pressao:{id:'pressao',voz:'Canal externo',fala:'Botafogo, o prazo acabou. Marque a produção como liberada. A gente resolve as pendências depois.'},
  relato:{id:'relato',voz:'Helena',fala:'O segundo alerta desapareceu de novo. O que vamos registrar para a próxima equipe?'},
@@ -36,7 +37,7 @@ export const extras={
  alerta:{id:'alerta',voz:'Helena',fala:'A integridade está crítica. Siga a marca verde. Não temos muito tempo.'},
  metade:{id:'metade',voz:'Helena',fala:'Estou vendo o helicóptero! Faltam quarenta e cinco segundos. Aguente firme.'}
 }
-export const ordens=[...etapas,...Object.values(extras)]
+export const ordens=[...Object.values(extras),...etapas]
 export const dilemas={
  com:{...extras.pressao,opcoes:['Registrar a liberação agora','Manter a suspensão e informar as pendências'],segura:1,tema:'Pressão por produção',licao:'Informar as pendências evita que a equipe confunda urgência com autorização.'},
  risco3:{...extras.relato,opcoes:['Manter o alerta em aberto e comunicar a divergência','Encerrar o alerta porque desapareceu'],segura:0,tema:'Comunicação de desvios',licao:'Um sinal que desaparece ainda precisa de confirmação. O registro preserva essa informação.'},

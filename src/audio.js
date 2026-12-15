@@ -1,3 +1,5 @@
+import {tempos} from './legendas.js'
+let efeitos
 let audio,mestre,ruido,fundo,casco,ventoGanho
 let proximoRangido=2.7,batida=0,ultimo=-1,ligado=false
 export function somAtivo(volume){
@@ -5,6 +7,7 @@ export function somAtivo(volume){
   if(!audio){
     audio=new AudioContext()
     mestre=audio.createGain();mestre.connect(audio.destination)
+    efeitos=audio.createGain();efeitos.connect(mestre)
     ruido=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate)
     const a=ruido.getChannelData(0)
     for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1
@@ -12,7 +15,7 @@ export function somAtivo(volume){
     vento.buffer=ruido;vento.loop=true;filtro.frequency.value=420
     fundo=audio.createGain();fundo.gain.value=0
     ventoGanho=audio.createGain();ventoGanho.gain.value=.126
-    vento.connect(filtro).connect(ventoGanho).connect(fundo).connect(mestre);vento.start()
+    vento.connect(filtro).connect(ventoGanho).connect(fundo).connect(efeitos);vento.start()
     casco=audio.createGain();casco.gain.value=.044;casco.connect(fundo)
     for(const hz of [47.2,47.52,71.03,93.98]){
       const motor=audio.createOscillator()
@@ -29,7 +32,7 @@ export function ambienteSom(ativo){
   ligado=ativo
   if(audio)fundo.gain.setTargetAtTime(ativo?1:0,audio.currentTime,ativo?.18:.03)
 }
-function nota(ini,fim,dur,nivel,tipo='sine',tempo=0,saida=mestre,ataque=.006){
+function nota(ini,fim,dur,nivel,tipo='sine',tempo=0,saida=efeitos,ataque=.006){
   const t=audio.currentTime+tempo,g=audio.createGain(),s=tipo==='noise'?audio.createBufferSource():audio.createOscillator()
   let f
   if(tipo==='noise'){
@@ -128,7 +131,7 @@ export function prepararRadio(ordens){
   if(!audio)return
   for(const {id} of ordens)if(!falas.has(id)){
     falas.set(id,undefined)
-    fetch('./assets/radio/'+id+'.mp3')
+    fetch('./assets/radio/'+id+'.mp3?v=9')
       .then(r=>r.arrayBuffer()).then(b=>audio.decodeAudioData(b))
       .then(b=>falas.set(id,b)).catch(()=>falas.set(id,null))
   }
@@ -136,6 +139,7 @@ export function prepararRadio(ordens){
 export function pausarRadio(){
   if(fonte){
     atual.offset=Math.max(0,audio.currentTime-inicioVoz)
+    efeitos.gain.setTargetAtTime(1,audio.currentTime,.15)
     fonte.stop();fonte.disconnect();fonte=null
   }
 }
@@ -147,7 +151,8 @@ export function radio(s){
     if(!tx)return
     tx.offset=0
     tx.inicio=s.t
-    s.legenda=tx.ordem.fala
+    tx.frases=tx.ordem.fala.split(/(?<=[.!?…]) /)
+    s.legenda=tx.frases[0]
     if(audio){
       nota(930,950,.095,.1)
       nota(2700,740,.24,.19,'noise')
@@ -155,20 +160,33 @@ export function radio(s){
   }
   if(!tx||tx.fim)return
   const voz=falas.get(tx.ordem.id)
+  const marcas=tempos[tx.ordem.id]
+  const duracao=marcas?.duracao||8
+  let pos=s.t-tx.inicio
   if(voz&&audio.state==='running'){
     if(!fonte&&tx.offset<voz.duration){
       fonte=audio.createBufferSource()
       fonte.buffer=voz
       if(s.ar!=null){
         const filtro=audio.createBiquadFilter()
-        filtro.frequency.value=1900;fonte.connect(filtro).connect(mestre)
+        filtro.frequency.value=3400;fonte.connect(filtro).connect(mestre)
       }else fonte.connect(mestre)
       const quando=audio.currentTime+(tx.offset?0:.17)
       inicioVoz=quando-tx.offset
+      efeitos.gain.setTargetAtTime(.52,audio.currentTime,.045)
       fonte.start(quando,tx.offset)
     }
-    if(audio.currentTime-inicioVoz<voz.duration+.35)return
-  }else if(s.t-tx.inicio<8)return
+    pos=audio.currentTime-inicioVoz
+  }else if(audio && falas.has(tx.ordem.id) && voz===undefined && pos<3){
+    tx.espera=pos
+    return
+  }else pos-=tx.espera||0
+  if(marcas){
+    let i=0
+    while(i+1<marcas.inicios.length && pos>=marcas.inicios[i+1]-.08)i++
+    s.legenda=tx.frases[i]||tx.ordem.fala
+  }else s.legenda=tx.ordem.fala
+  if(pos<(voz?.duration||duracao)+.35)return
   pausarRadio()
   tx.fim=true
   s.legenda=null

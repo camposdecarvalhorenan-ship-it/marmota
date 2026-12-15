@@ -1,0 +1,58 @@
+#campanha{position:fixed;inset:0;z-index:8;display:flex;align-items:safe center;overflow:auto;overscroll-behavior:contain;padding:clamp(16px,4vh,60px) max(6vw,env(safe-area-inset-left));background:linear-gradient(95deg,#02090f 0%,#071923ee 42%,#07121833),url(assets/capa.png) center/cover;color:#f4f6ec}
+#campanha article{width:min(620px,100%);margin:auto 0;animation:sinal .55s ease-out}
+#campanha header{position:static;display:flex;flex-wrap:wrap;gap:10px;font:600 11px var(--mono);color:#aac5cd;letter-spacing:1px;padding-bottom:15px;border-bottom:1px solid #94cdd342}
+#campanha .marca{font:700 clamp(11px,1.4vh,16px) var(--mono);letter-spacing:.15em;color:#ff8253;text-transform:uppercase;margin:3vh 0 1.5vh}
+#campanha h2{font-size:clamp(34px,min(8.7vh,8vw),98px);line-height:.98;letter-spacing:0}
+#campanha p{margin:1.6vh 0;color:#dbe7ec;font-size:clamp(14px,2.1vh,20px)}
+#campanha blockquote{margin:2.5vh 0;border-left:3px solid #79ffcc;background:#041016d9;padding:14px 18px;font:500 clamp(16px,2.4vh,22px)/1.37 Arial}
+#campanha blockquote b{display:block;font:700 11px var(--mono);color:#79ffcc;letter-spacing:.12em;margin-bottom:8px}
+#campanha nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:3vh}
+#campanha button{min-height:48px;background:var(--gold);color:#09131a;padding:12px 20px;font-size:14px;letter-spacing:.4px;text-transform:uppercase}
+#campanha button+button,#campanha.decidir button{border:1px solid #799aa3;background:#081922e8;color:#eaf6ff}
+#campanha.decidir button{flex:1 1 215px;text-transform:none;font-size:16px}
+#campanha button:hover,#campanha button:focus-visible{background:#ff986d;color:#061015}
+#campanha.decidir{background:#04141cdb;backdrop-filter:blur(7px)}
+#campanha.decidir article,#campanha.relatorio article{margin:auto}
+#campanha.saida{background:linear-gradient(90deg,#021018fa,#142d3875 60%,transparent),linear-gradient(0deg,#ffb27a4d,transparent)}
+#campanha.eco{background:#02090e}
+#campanha.relatorio{background:radial-gradient(ellipse at 65% 20%,#193a45,#031018 68%)}
+#campanha.relatorio article{width:min(810px,100%)}
+#campanha.relatorio h2{font-size:clamp(30px,6vh,64px)}
+#campanha.relatorio p{font-size:14px;line-height:1.35}
+#campanha small{color:#a4bcc5}
+.metricas{display:grid;grid-template-columns:repeat(3,1fr);margin:18px 0;gap:1px;background:#38505a}
+.metricas div{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:12px;background:#081821;color:#bed5de;font-size:13px}
+.metricas b{font:700 18px var(--mono);color:white}
+.certo{color:#80ffcc}.erro{color:#ff9669}
+@keyframes sinal{from{opacity:0;transform:translateY(8px)}}
+#unidade{position:fixed;pointer-events:none;right:2.8vw;top:13vh;display:grid;gap:5px;max-width:24vw;background:#041118dc;border-left:3px solid #78e8cc;padding:9px 12px;font:600 clamp(11px,1vw,15px) var(--mono);color:#e4f7fe}
+#unidade meter{width:100%;height:9px;border:0;background:#344a56}
+#unidade meter::-webkit-meter-bar{background:#344a56;border:0;border-radius:0}
+#unidade meter::-webkit-meter-optimum-value{background:#78e8cc}
+#unidade.critico meter::-webkit-meter-optimum-value{background:#ff573d}
+#unidade strong{color:#ffbf74}
+#unidade strong:empty{display:none}
+#unidade.critico{border-color:#ff573d;color:#ffa181}
+#unidade.compacto{top:calc(max(8px,env(safe-area-inset-top)) + clamp(42px,12vmin,58px) + 7px);right:max(12px,env(safe-area-inset-right));padding:4px 7px;font-size:11px;gap:2px;max-width:29vw}
+#unidade.compacto meter{height:5px}
+#unidade.compacto small{font-size:10px}
+body.respirando:after,body.emergencia:after{content:'';position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 7vmin 1vmin #061c29;border-radius:15%;border:4px solid #13283377}
+body.emergencia:after{box-shadow:inset 0 0 7vmin #ff361ca1;border-radius:0}
+@media(orientation:portrait){
+ #unidade.compacto{top:calc(max(8px,env(safe-area-inset-top)) + clamp(42px,12vmin,58px) + 88px);max-width:55vw}
+ #campanha{background-position:66% 50%}
+ .metricas div{align-items:start;flex-direction:column;padding:7px;font-size:11px}
+ #campanha h2{font-size:10vw}
+ #campanha nav button{flex-grow:1}
+}
+@media(max-height:500px){
+ #campanha article{width:min(710px,100%)}
+ #campanha header{padding-bottom:5px;font-size:10px}
+ #campanha h2{font-size:29px}
+ #campanha p,#campanha blockquote{font-size:14px;line-height:1.3;margin:7px 0}
+ #campanha blockquote{padding:8px 12px}
+ #campanha button,#campanha.decidir button{min-height:40px;font-size:13px}
+ #campanha .marca,#campanha nav{margin-top:9px}
+ #unidade.compacto strong{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){#campanha article{animation:none}}

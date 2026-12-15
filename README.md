@@ -1,6 +1,6 @@
 # Maré Morta
 
-Jogo de sobrevivência em primeira pessoa para computador. Cumpra cinco missões por rádio e embarque no heliponto. O cenário é uma representação para entretenimento, com objetivos e equipamentos fictícios. Não use o jogo para orientar operações ou circulação a bordo.
+**Operação Última Barreira** é uma campanha de sobrevivência em primeira pessoa para computador e celular no FPSO BOTAFOGO. São dez missões, cinco barreiras e quatro finais. As decisões afetam a integridade da unidade, a pontuação e a sobrevivência da equipe. A ação pausa durante as três escolhas por rádio. Os cenários de emergência e as interações são fictícios e não servem como orientação operacional.
 
 ## Jogar
 

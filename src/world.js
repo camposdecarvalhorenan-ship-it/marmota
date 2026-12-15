@@ -1,3 +1,4 @@
+import {resgateVisual} from './resgate.js'
 import {armarios} from './armarios.js'
 import {fotografias} from './pbr.js'
 import {balizas,maresia,pulso} from './clima.js'
@@ -56,7 +57,7 @@ function casco(scene){
 }
 function postos(scene){
   const verde=0x68ffbc,metal=0x567382
-  const modelos=['saude','energia','ar','gas','turret'].map(id=>{
+  const modelos=['saude','energia','ar','gas','turret','sinal'].map(id=>{
     const g=grupo(scene),b=new Forma(),l=new Forma()
     l.aro(verde,0,.05,0,.71,Math.PI/2)
     if(id==='saude'){
@@ -68,6 +69,9 @@ function postos(scene){
         b.cil(0xffc339,x,.48,.14,.108,.64).cil(metal,x,.85,.14,.05,.11)
         l.cil(verde,x,.61,.14,.112,.06)
       }
+    }else if(id==='sinal'){
+      b.cil(metal,0,.56,0,.054,1.12).box(0x14242a,0,1.13,0,.44,.38,.12)
+      for(let j=0;j<3;j++)l.box(verde,0,1.04+.09*j,.071,.3-j*.044,.036,.016)
     }else if(id==='energia'){
       b.box(metal,0,.63,0,.67,1.25,.37).box(0x12252c,0,.94,.19,.56,.43,.03)
       for(const x of [-.16,0,.16])l.box(0xff7336,x,.94,.22,.085,.19,.03)
@@ -84,7 +88,8 @@ function postos(scene){
     const nevoa=id==='turret'?Array.from({length:9},()=>halo(g,0,0,0,1,0xb1e4eb,.22)):[]
     return s=>{
       const o=s.objetivo
-      g.visible=o?.id===id
+      const modelo=o&&(['com','abrigo'].includes(o.id)||o.numero===8?'energia':o.numero===4||o.id==='voo'?'sinal':o.id)
+      g.visible=modelo===id
       if(!g.visible)return
       g.position.set(o.x,o.h,o.z)
       g.rotation.y=Math.atan2(s.p.x-o.x,s.p.z-o.z)
@@ -99,7 +104,7 @@ function postos(scene){
   return s=>modelos.forEach(f=>f(s))
 }
 function sinais(scene){
-  const posto=postos(scene)
+  const posto=postos(scene),pessoas=resgateVisual(scene)
   const cor=0x50ebfa,kit=caixas.map(({x,h,z})=>{
     const a=grupo(scene,x,h,z)
     const b=new Forma()
@@ -131,7 +136,7 @@ function sinais(scene){
   }
   luz.montar(scene,emissivo)
   return s=>{
-    posto(s)
+    posto(s);pessoas(s)
     guia.visible=s.fim
     kit.forEach((a,i)=>{a.visible=!s.livre&&!s.caixas[i]&&a.position.distanceToSquared(camara)<500})
   }
@@ -141,7 +146,8 @@ export async function ambiente(scene){
   await Promise.all([carregar(),fotografias()])
   const barco=setores(scene,inicio)
   scene.background=new T.Color(0x284655);scene.fog=new T.FogExp2(0x263c47,.034)
-  scene.add(new T.HemisphereLight(0x91bddb,0x557888,.86))
+  const ambienteLuz=new T.HemisphereLight(0x91bddb,0x557888,.86)
+  scene.add(ambienteLuz)
   const lua=new T.DirectionalLight(0x8dcfff,1.28);lua.position.set(-8.3,10,-4.6)
   const luz=new T.SpotLight(0xdeefff,24,19,.64,.7,1.45)
   const alarmes=[-1,1].map(()=>new T.PointLight(0xff3d19,14,7.2,1.78))
@@ -152,7 +158,9 @@ export async function ambiente(scene){
   const frames=await barco
   function atualizarCena(render,cam,s,leve){
     const p=s.p
-    mar(s.t);camara.copy(cam.position)
+    ambienteLuz.intensity=s.livre?.86:(s.concluidas>=2?1.03:.72)+.11*(s.voo||0)
+    scene.fog.density=s.voo?.014:!s.livre&&s.integridade<=60?.043:.034
+    mar(s.t+(s.voo||0));camara.copy(cam.position)
     luz.position.set(.38,.29,-.08).applyQuaternion(cam.quaternion).add(camara)
     luz.target.position.set(0,0,-7).applyQuaternion(cam.quaternion).add(camara)
     luz.intensity=(s.lanterna?24:0)+p.flash*380
@@ -161,8 +169,8 @@ export async function ambiente(scene){
       const a=alarmes[i]
       a.position.set(i?1.46:-1.46,2.37,z)
       const energia=!s.livre&&s.concluidas>=2
-      a.color.setHex(energia?0xcef5ff:0xff3d19)
-      a.intensity=energia?17:(5+14*pulso(s.t,z)**2)*Math.min(1,Math.max(0,6-Math.abs(p.z-z)))
+      a.color.setHex(energia&&s.integridade>60?0xcef5ff:0xff3d19)
+      a.intensity=energia&&s.integridade>60?17:(5+14*pulso(s.t,z)**2)*Math.min(1,Math.max(0,6-Math.abs(p.z-z)))
     }
     cabines(camara);atualizar(s);sinal(s);vapor(s,leve)
     frames.sombras(render,scene,cam,s,leve)

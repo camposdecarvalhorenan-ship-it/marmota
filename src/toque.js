@@ -121,9 +121,9 @@ export function criarToque(canvas,op,{partida,pausar,mapa},teclas,girar){
     const alvo=s.dest,q=s.guiaAtual()
     const a=q?p.yaw-Math.atan2(p.x-q.x,p.z-q.z):0
     const seta=!q?'':Math.cos(a)>.94?'↑':Math.sin(a)<0?'←':'→'
-    escrever('ordem',s.livre?'Exploração':(s.fim?'Resgate':s.nivel+'/5')+' · '+o.acao)
+    escrever('ordem',s.livre?'Exploração':(s.fim?'Resgate':s.nivel+'/10')+' · '+o.acao)
     escrever('rota',alvo?seta+' '+alvo.nome+' · '+Math.round(distancia(p,alvo))+' m':'')
-    escrever('legenda',s.legenda?'RÁDIO  /  '+s.legenda:'')
+    escrever('legenda',s.legenda?s.transmissao.ordem.voz+'  /  '+s.legenda:'')
     const auto=automatico()&&!s.livre&&!s.fim
     const dica=auto&&s.t<9&&!p.abates?'Arraste à direita para mirar e atirar':''
     escrever('recado',s.dur&&!s.livre?s.msg:dica)

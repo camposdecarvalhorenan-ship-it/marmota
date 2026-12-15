@@ -134,7 +134,7 @@ export function painel(s,livre,toque=false){
   const vivos=s.inimigos.reduce((n,e)=>n+Number(!e.morto),0)
   bloco(x-130,28,260,39)
   bloco(x-130,28,4,39,s.fim?verde:laranja)
-  texto(s.fim?'CHEGUE AO RESGATE':'MISSÃO  0'+s.nivel+' / 05',s.fim?x:x-105,53,15,s.fim?verde:claro,s.fim?'center':'left')
+  texto(s.fim?'CHEGUE AO RESGATE':'MISSÃO '+String(s.nivel).padStart(2,'0')+' / 10',s.fim?x:x-105,53,15,s.fim?verde:claro,s.fim?'center':'left')
   if(!s.fim)texto(String(vivos).padStart(2,'0')+' HOSTIS',x+105,52,13,laranja,'right')
   texto(String(p.pontos).padStart(6,'0'),w-34,55,30,claro,'right')
   texto(String(p.abates).padStart(2,'0')+(p.abates===1?'  ABATE':'  ABATES'),w-35,78,14,laranja,'right')
@@ -142,7 +142,7 @@ export function painel(s,livre,toque=false){
   if(s.objetivo){
     texto('[T] REPETIR RÁDIO',108,282,11,verde,'center')
     texto(s.objetivo.acao.toUpperCase(),x,139,14,claro,'center')
-    if(s.concluidas>=3)texto('AR AUTÔNOMO  •  ATIVO',w-34,103,12,azul,'right')
+    texto(s.titulo.toUpperCase(),x,161,12,cinza,'center')
   }
   if(s.dest){
     const q=s.guiaAtual()
@@ -153,7 +153,7 @@ export function painel(s,livre,toque=false){
     texto(d<2?'◆  '+s.dest.nome.toUpperCase()+'   •   CHEGOU':seta+'   '+s.dest.nome.toUpperCase()+'   /   '+d+' m',x,94,16,verde,'center')
     if(q?.op&&dist(q,p)<4.3)texto(acao(q.op),x,116,13,'#ffcb6b','center')
   }
-  if(s.dur>0)aviso(s.msg,h*.253,laranja,17)
+  if(s.dur>0)aviso(s.msg,Math.max(201,h*.28),laranja,15)
   }
   const dx=5+7*p.mov+8*p.kick
   c.save();c.translate(x,y)
@@ -212,7 +212,7 @@ export function painel(s,livre,toque=false){
     const meio=frase.indexOf(' ',Math.floor(frase.length/2)-3)
     bloco(x-304,h-122,608,91,'#031015ed')
     bloco(x-304,h-122,3,91,verde)
-    texto('◉  CENTRAL   /   RÁDIO',x,h-99,12,verde,'center')
+    texto('◉  '+s.transmissao.ordem.voz.toUpperCase()+'   /   RÁDIO',x,h-99,12,verde,'center')
     texto(frase.slice(0,meio),x,h-74,16,claro,'center')
     texto(frase.slice(meio+1),x,h-51,16,claro,'center')
   }else texto('[P] PAUSA',x,h-32,11,cinza,'center')

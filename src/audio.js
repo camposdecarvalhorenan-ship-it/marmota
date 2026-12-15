@@ -80,6 +80,18 @@ export function tensao(s){
   if(t<ultimo){proximoRangido=2.7;batida=0;ultimo=-1}
   if(t-ultimo<.095)return
   ultimo=t
+  if(t<respirar-4)respirar=alarme=rotor=0
+  if(s.ar!=null&&t>=respirar){
+    nota(350,1120,1.05,.21,'noise',0,fundo,.45)
+    nota(900,240,1.2,.22,'noise',1.22,fundo,.36)
+    respirar=t+2.9
+  }
+  if(!s.livre&&s.integridade<=40&&t>=alarme){
+    nota(410,690,.56,.09,'triangle',0,fundo);alarme=t+3
+  }
+  if((s.defesa!==null||s.fim)&&t>=rotor){
+    nota(88,32,.14,.14,'triangle',0,fundo);rotor=t+.12
+  }
   const exposto=Math.max(0,Math.min(1,(Math.abs(p.x)-7)/12+p.h/14))
   ventoGanho.gain.setTargetAtTime(.116+.116*exposto,audio.currentTime,.39)
   let perto=11
@@ -111,7 +123,7 @@ export function tensao(s){
 
 // A mesma saída controla a voz, os efeitos e o silêncio do menu.
 const falas=new Map()
-let atual,fonte,inicioVoz
+let atual,fonte,inicioVoz,respirar=0,alarme=0,rotor=0
 export function prepararRadio(ordens){
   if(!audio)return
   for(const {id} of ordens)if(!falas.has(id)){
@@ -147,7 +159,10 @@ export function radio(s){
     if(!fonte&&tx.offset<voz.duration){
       fonte=audio.createBufferSource()
       fonte.buffer=voz
-      fonte.connect(mestre)
+      if(s.ar!=null){
+        const filtro=audio.createBiquadFilter()
+        filtro.frequency.value=1900;fonte.connect(filtro).connect(mestre)
+      }else fonte.connect(mestre)
       const quando=audio.currentTime+(tx.offset?0:.17)
       inicioVoz=quando-tx.offset
       fonte.start(quando,tx.offset)

@@ -7,6 +7,7 @@ import {visor} from './actors.js'
 import {controles,codigo} from './controles.js'
 import {Partida,clamp} from './sim.js'
 import {painel,ajustar,limpar,particulas} from './hud.js'
+import {abertura,escolha,desfecho,relatorio,quadroCena,fecharCena,situacao} from './cenas.js'
 import {ordens} from './missoes.js'
 import {radio,prepararRadio,pausarRadio,som,somAtivo,ambienteSom,tensao} from './audio.js'
 import {v,halo} from './model.js'
@@ -64,31 +65,46 @@ function tela(modo){
   if(estado==='jogo'&&modo!=='pausa'){
     op.record=Math.max(op.record,s.p.pontos);salvar();opcoes()
   }
+  fecharCena()
   $('troca').hidden=true;estado=modo;pendente=false;entrada.soltar()
   pausarRadio();ambienteSom(false);limpar()
   $('explorar').hidden=modo!=='menu';menu.hidden=false;menu.classList.toggle('alt',modo!=='menu')
   const pausa=modo==='pausa',inicio=modo==='menu',venceu=modo==='salvo'
   $('title').innerHTML=inicio?htmlInicial:pausa?'<span>JOGO</span><span>PAUSADO</span>':venceu?'<span>RESGATE</span><span>CONCLUÍDO</span>':'<span>FIM DE</span><span>JOGO</span>'
-  $('type').textContent=inicio?'SOBREVIVÊNCIA':pausa?'FPSO BOTAFOGO':venceu?'MISSÃO CUMPRIDA':'SOBREVIVÊNCIA'
+  $('type').textContent=inicio?'OPERAÇÃO ÚLTIMA BARREIRA':pausa?'FPSO BOTAFOGO':venceu?'MISSÃO CUMPRIDA':'SOBREVIVÊNCIA'
   $('mission').innerHTML=inicio?missao:pausa?(s.objetivo?.fala||'A partida está pausada.'):venceu?'Você deixou o FPSO BOTAFOGO com vida.':'Os infectados tomaram o convés.'
-  $('result').textContent=inicio?'':s.livre?'EXPLORAÇÃO':s.concluidas+'/5 MISSÕES'+'   /   '+s.p.abates+(s.p.abates===1?' ABATE':' ABATES')+'   /   '+s.p.pontos+' PTS'
+  $('result').textContent=inicio?'':s.livre?'EXPLORAÇÃO':s.concluidas+'/10 MISSÕES'+'   /   '+s.p.abates+(s.p.abates===1?' ABATE':' ABATES')+'   /   '+s.p.pontos+' PTS'
   $('btntext').textContent=inicio?'JOGAR':pausa?'VOLTAR':'REPETIR'
   $('exit').hidden=inicio;$('exit').textContent=pausa?'SAIR DA PARTIDA':'MENU INICIAL'
-  if(venceu||modo==='morto')som(modo)
+  if(!inicio&&!pausa){
+    menu.hidden=true
+    som(venceu?'salvo':'morto')
+    const resultado=()=>{estado='relatorio';relatorio(s,()=>{estado='menu';explorar=false;jogar()},()=>tela('menu'))}
+    if(venceu){estado='saida';voo=0;desfecho(s,resultado)}
+    else resultado()
+  }
 }
 $('exit').onclick=()=>{
   if(s){op.record=Math.max(op.record,s.p.pontos);salvar();opcoes()}
   tela('menu')
+}
+let voo=0
+function entrar(){
+  estado='jogo';pendente=false;menu.hidden=true;entrada.ativar()
+  anterior=performance.now();ambienteSom(true)
+  amostra=0;quadros=0
 }
 function ativar(){
   if(!pronto||estado==='jogo')return
   if(estado!=='pausa'){
     for(const e of modelos.values())scene.remove(e.mesh)
     modelos.clear();s=new Partida(explorar);s.lanterna=true
+    if(!explorar){
+      menu.hidden=true;estado='intro';pendente=false;ambienteSom(true)
+      abertura(entrar);return
+    }
   }
-  estado='jogo';pendente=false;menu.hidden=true;entrada.ativar()
-  anterior=performance.now();ambienteSom(true)
-  amostra=0;quadros=0
+  entrar()
 }
 function jogar(){
   volume();prepararRadio(ordens)
@@ -98,7 +114,7 @@ function jogar(){
 $('start').onclick=()=>{if(estado!=='pausa')explorar=false;jogar()}
 $('explorar').onclick=()=>{explorar=true;jogar()}
 function mapa(){
-  estado='mapa';entrada.soltar();pausarRadio();ambienteSom(false)
+  fecharCena();estado='mapa';entrada.soltar();pausarRadio();ambienteSom(false)
   carta(s,()=>{
     estado='jogo';anterior=performance.now();entrada.ativar();ambienteSom(true)
   })
@@ -106,7 +122,7 @@ function mapa(){
 const pausar=()=>{if(estado==='jogo')tela('pausa')}
 const entrada=controles(canvas,op,{partida:()=>estado==='jogo'?s:null,pausar,mapa})
 window.addEventListener('keydown',e=>{
-  if(estado==='jogo'||estado==='mapa'||$('dialog').open||e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey||e.repeat)return
+  if(!['menu','pausa'].includes(estado)||$('dialog').open||e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey||e.repeat)return
   const code=codigo(e)
   if(estado==='pausa'&&code==='KeyP')jogar()
   else if(code==='Enter'&&document.activeElement?.tagName!=='BUTTON'){
@@ -121,6 +137,15 @@ function quadro(dt){
   const pronto=world.frames(s,leve)
   $('troca').hidden=pronto
   if(!pronto)return
+  if(s.decisao){
+    estado='decisao';entrada.soltar();pausarRadio();limpar()
+    escolha(s.decisao,i=>{
+      s.decidir(i)
+      if(s.status==='jogando')entrar()
+      else {estado='jogo';tela(s.status)}
+    })
+    return
+  }
   entrada.simular(s,dt)
   radio(s);tensao(s)
   for(const e of s.inimigos){
@@ -152,7 +177,7 @@ function quadro(dt){
   if(!s.livre&&!p.travessia)arma(render,p,cam.aspect,op.steady,s)
   if(s.livre&&s.semPainel)limpar()
   else painel(s,!entrada.preso(),toque)
-  entrada.touch.atualizar(s)
+  entrada.touch.atualizar(s);situacao(s,toque)
   if(s.status!=='jogando')tela(s.status)
 }
 function loop(t){
@@ -166,6 +191,16 @@ function loop(t){
         if(novo!==qualidade){qualidade=novo;resolucao()}
         amostra=quadros=0
       }
+    }
+  }else if(['intro','decisao','saida'].includes(estado)){
+    const dt=clamp(intervalo,0,.1)
+    quadroCena(dt)
+    if(estado==='saida'){
+      voo=Math.min(16,voo+dt);s.voo=voo
+      cam.position.set(8+voo*.72,11+voo*1.1,194+voo*.55)
+      cam.lookAt(0,7+voo*.73,183-voo)
+      world.atualizarCena(render,cam,s,true)
+      filmar(scene,cam,true)
     }
   }else if(estado!=='mapa')particulas(t/1000)
   requestAnimationFrame(loop)

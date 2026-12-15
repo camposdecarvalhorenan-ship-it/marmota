@@ -5,13 +5,14 @@ export const dist=distancia
 export const clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
 export const mira=p=>({x:-Math.sin(p.yaw)*Math.cos(p.pitch),y:Math.sin(p.pitch),z:-Math.cos(p.yaw)*Math.cos(p.pitch)})
 const pausa=(a,k,dt)=>a[k]=Math.max(0,a[k]-dt)
-import {objetivo,total} from './missoes.js'
+import {Campanha} from './campanha.js'
 function raio(a,b,c,r,u){
   const l=a*u.x+b*u.y+c*u.z,h=l*l-a*a-b*b-c*c+r*r
   return h<0||l<0?Infinity:Math.max(0,l-Math.sqrt(h))
 }
-export class Partida{
+export class Partida extends Campanha{
   constructor(livre=false,local=inicio){
+    super()
     this.p={x:0,z:6,y:1.59,yaw:0,pitch:0,vida:100,mun:30,res:150,carga:0,flash:0,kick:0,tiro:0,corre:0,
       mov:0,fase:0,foco:0,slide:0,passo:0,espera:0,impulso:0,dano:0,alvo:0,ferida:0,abates:0,pontos:0,combo:0,serie:0}
     this.inimigos=[];this.eventos=[];this.caixas=caixas.map(()=>0)
@@ -21,8 +22,7 @@ export class Partida{
     this.colocar(local)
     this.campo()
     if(!livre){
-      this.objetivo=objetivo(0)
-      this.transmitir()
+      this.iniciarEtapa()
       this.nascer(rede.perto({x:0,z:-3,h:0},1,rede.principal),0)
       this.portal()
     }
@@ -86,28 +86,9 @@ export class Partida{
     return this.dest
   }
   aviso(texto,dur=2){this.msg=texto;this.dur=dur}
-  transmitir(){
-    if(!this.objetivo)return
-    this.marcar(this.objetivo)
-    this.transmissao={ordem:this.objetivo}
-  }
-  avancarMissao(){
-    this.concluidas++
-    this.p.pontos+=500
-    this.p.res=Math.min(150,this.p.res+36)
-    if(this.objetivo.id==='saude')this.p.vida=100
-    this.fim=this.concluidas===total
-    if(this.fim){
-      this.inimigos.length=0
-      this.aviso('RESGATE LIBERADO   +500',2)
-    }else this.aviso('MISSÃO CUMPRIDA   +500',2)
-    this.objetivo=objetivo(this.concluidas)
-    this.transmitir()
-  }
-  get nivel(){return Math.min(total,this.concluidas+1)}
   nascer(no,tipo){
     const p=this.p,{x,z,h}=rede.ponto(no)
-    this.inimigos.push({x,z,h,no,tipo,escala:[1,.92,1.2][tipo],vida:[66,50,176][tipo],vel:[1.39,2.74,1.16][tipo]+.135*this.nivel,
+    this.inimigos.push({x,z,h,no,tipo,escala:[1,.92,1.2][tipo],vida:[66,50,176][tipo],vel:[1.39,2.74,1.16][tipo]+.07*this.nivel,
       id:++this.id,passo:Math.random()*6,morto:0,recuo:0,angulo:Math.atan2(p.x-x,p.z-z),golpe:0,
       espera:.55,patrulha:1.5+Math.random()*3,rumo:Math.random()*6,presencas:0})
   }
@@ -115,7 +96,7 @@ export class Partida{
     const p=this.p
     if(this.fim||this.livre)return
     let b=0
-    const limite=65+this.nivel*10
+    const limite=65+this.nivel*5
     rede.expandir(limite)
     // Somente pontos alcançáveis pelo campo atual. Dar preferência a
     // personagens fora da linha de visão e a aproximações por níveis vizinhos.
@@ -134,8 +115,8 @@ export class Partida{
       }
     }
     if(!b){this.proximo=.5;return}
-    const tipo=this.nivel>=3&&(this.id+1)%5===0?2:this.nivel>1&&(this.id+1)%3===0?1:0
-    this.nascer(b,tipo);this.proximo=3.1-.28*this.nivel
+    const tipo=this.especial?2:this.nivel>=7&&(this.id+1)%5===0?2:this.nivel>1&&(this.id+1)%3===0?1:0
+    this.nascer(b,tipo);this.especial=false;this.proximo=this.defesa!==null?1.75:3.5-.12*this.nivel
   }
   recarregar(){
     const p=this.p
@@ -145,20 +126,20 @@ export class Partida{
   }
   porPerto(){
     if(this.fim&&dist(this.p,resgate)<2.1)return 'resgate'
-    if(!this.fim&&this.objetivo&&dist(this.p,this.objetivo)<1.9&&
+    if(!this.fim&&this.defesa===null&&this.objetivo&&dist(this.p,this.objetivo)<1.9&&
        Math.abs(this.p.h-this.objetivo.h)<.8&&diretos(this.p,this.objetivo))return 'missao'
     return caixas.findIndex(b=>dist(this.p,b)<1.78)
   }
   usar(){
     const i=this.livre?-1:this.porPerto(),p=this.p
-    if(p.travessia||this.status!=='jogando')return
+    if(this.decisao||p.travessia||this.status!=='jogando')return
     if(i==='missao'){this.avancarMissao();return}
     const op=proxima(p)
     if(op&&i!=='resgate'){
       p.slide=0;iniciarTravessia(p,op);this.nav=0;this.tempoGuia=0
       this.eventos.push({tipo:'pronto'});return
     }
-    if(i==='resgate'){this.status='salvo';p.pontos+=1500;return}
+    if(i==='resgate'){this.embarcar();return}
     if(i<0||this.caixas[i]>0)return
     if(p.vida===100&&p.mun===30&&p.res===150){this.aviso('SUPRIMENTOS COMPLETOS',1);return}
     Object.assign(p,{vida:100,mun:30,res:150,carga:0})
@@ -171,7 +152,7 @@ export class Partida{
     if(p.eliminou){
       e.morto=.001;p.abates++
       p.serie=p.combo>0?p.serie+1:1;p.combo=3
-      const valor=(critico?150:100)+(e.tipo===2?100:0)+Math.min(p.serie-1,5)*15
+      const valor=e.tipo===2?150:50
       p.pontos+=valor;p.premio=valor;p.bonus=.87;p.preciso=critico
       this.eventos.push({tipo:'abate'})
     }
@@ -238,7 +219,7 @@ export class Partida{
     const u=(+!!k.KeyD)-(+!!k.KeyA)+(k.mx||0),w=(+!!k.KeyW)-(+!!k.KeyS)+(k.my||0)
     const n=Math.hypot(u,w),foco=!!(k.aim||k.KeyQ||k.miraToque)&&!p.carga,atira=!!(k.fire||k.KeyF||k.disparoToque)
     const corre=!!(k.ShiftLeft||k.ShiftRight||k.my>.76)&&w>0&&!foco&&!atira&&!p.carga
-    const velocidade=(corre?6.35:foco?2.25:3.92)/Math.max(1,n)
+    const velocidade=(corre?(this.grupo.some(a=>a.id==="rui")?3.2:6.35):foco?2.25:3.92)/Math.max(1,n)
     const c=Math.cos(p.yaw),s=Math.sin(p.yaw)
     if(k.deslizar&&corre&&!p.espera){
       p.slide=.57;p.espera=1.51;p.dx=(u*c-w*s)/n;p.dz=(-w*c-u*s)/n
@@ -323,7 +304,7 @@ export class Partida{
     e.passo+=passo*3.32+dt*.72
   }
   simular(dt,k){
-    if(this.status!=='jogando')return
+    if(this.decisao||this.status!=='jogando')return
     this.t+=dt;pausa(this,'dur',dt)
     for(let i=0;i<this.caixas.length;i++)pausa(this.caixas,i,dt)
     this.mover(dt,k)
@@ -331,10 +312,14 @@ export class Partida{
     if(this.dest&&!pausa(this,'tempoGuia',dt))this.guia()
     if(this.livre)return
     for(const e of this.inimigos)this.perseguir(e,dt)
-    if(this.fim)return
+    this.atualizarCampanha(dt)
+    if(this.fim||this.status!=='jogando')return
     // Quem ficou longe demais libera espaço para perseguidores no setor atual.
     this.inimigos=this.inimigos.filter(e=>e.morto<1.48&&dist(e,this.p)<48)
     const vivos=this.inimigos.filter(e=>!e.morto).length
-    if(!pausa(this,'proximo',dt)&&vivos<4+this.nivel)this.portal()
+    if(this.objetivo?.id==='turret'&&!this.chefao&&dist(this.p,this.objetivo)<18){
+      this.especial=true;this.chefao=true;this.proximo=0
+    }
+    if(!pausa(this,'proximo',dt)&&(this.especial||vivos<4+Math.ceil(this.nivel/2)))this.portal()
   }
 }

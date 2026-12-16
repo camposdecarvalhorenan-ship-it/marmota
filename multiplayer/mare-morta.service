@@ -1,0 +1,17 @@
+[Unit]
+Description=Maré Morta Multiplayer
+After=network.target
+
+[Service]
+DynamicUser=yes
+WorkingDirectory=/opt/mare-morta/multiplayer
+ExecStart=/opt/mare-morta/.venv/bin/python -B server.py
+Environment=ORIGIN=https://sala-guerra.com
+Restart=on-failure
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

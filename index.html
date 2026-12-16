@@ -8,7 +8,11 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="./style.css">
 <link rel="stylesheet" href="./campanha.css">
-</head>
+<style>
+#online{display:flex;align-items:center;justify-content:space-between;width:clamp(236px,21vw,365px);box-sizing:border-box;color:#e4fbff;background:#102c36;border:1px solid #5095a9;text-decoration:none;padding:0 14px;height:clamp(34px,5vh,58px);margin-top:7px;font:bold 13px sans-serif;letter-spacing:1px}
+#online span{color:#8ce3ff;font:12px monospace}#online:hover{border-color:white}#menu.alt #online{display:none}
+@media(max-height:650px){#menu:not(.alt) #mission{display:none}}
+</style></head>
 <body>
 <canvas id="mundo" tabindex="-1"></canvas>
 <canvas id="hud"></canvas><div id="troca" hidden><i></i> CARREGANDO SETOR</div>
@@ -42,6 +46,7 @@
     <div id="result"></div>
     <p id="mission">Dez missões. Cinco barreiras. Um último voo.<br>Proteja a tripulação até o resgate.</p>
     <div class="play"><button id="start"><svg width="20" height="22" viewBox="0 0 20 22"><path d="M3 2v18l15-9z" fill="currentColor"/></svg><b id="btntext">JOGAR</b><span>››</span></button></div>
+    <button type="button" onclick="location.href='./multiplayer/'" id="online">MULTIPLAYER <span>2–6</span></button>
     <button id="explorar">EXPLORAR FPSO BOTAFOGO <span>↗</span></button>
     <div class="secondary"><button id="controls"><svg width="24" height="20" viewBox="0 0 26 18" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="2" width="24" height="14" rx="2"/><path d="M5 6h2m2 0h2m2 0h2m2 0h3M5 9h2m2 0h2m2 0h2m2 0h3M8 12h10"/></svg>CONTROLES</button><button hidden id="exit">SAIR DA PARTIDA</button></div>
     <p id="load" role="status"></p>

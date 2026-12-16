@@ -1,0 +1,15 @@
+# Dentro do server HTTPS existente. Confira se as rotas já estão em uso.
+location = /multiplayer { return 308 /multiplayer/$is_args$args; }
+location ^~ /multiplayer/ {
+    proxy_pass http://127.0.0.1:8787;
+    proxy_set_header Host $host;
+}
+location = /ws {
+    proxy_pass http://127.0.0.1:8787;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_read_timeout 75s;
+    proxy_buffering off;
+}

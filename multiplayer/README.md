@@ -1,0 +1,38 @@
+# Maré Morta • Convés Central
+
+Beta de arena independente em Three.js. A campanha continua local. O servidor mantém as salas em memória em um único processo. Reiniciar encerra as partidas. Não há cadastro, classificação persistente, voz nem infectados. O nome identifica o jogador dentro da sala e não comprova identidade.
+
+## Teste local
+
+Na raiz do repositório, com Python 3.12 e o arquivo vendor/three.js da campanha disponível, execute os comandos abaixo.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r multiplayer/requirements.txt
+.venv/bin/python -m unittest discover -s multiplayer -v
+.venv/bin/python multiplayer/server.py
+```
+
+Abra http://127.0.0.1:8787/multiplayer/ em duas janelas. Use esse endereço exato para a validação de origem. O servidor local serve apenas o multiplayer e o Three.js. O link para a campanha requer o site completo.
+
+Escolha um nome de 2 a 20 caracteres e crie a sala. Copie o convite para a outra janela e entre com outro nome. Todos devem confirmar presença. A estrela indica quem pode iniciar. X1, 2x2 e 3x3 exigem times completos. Livre aceita de 1 a 3 por lado. Tecla Espaço ou clique emite pulsos. Esc libera o cursor. No celular use as duas metades para movimento e visão e o botão Pulso. A mira é horizontal. A partida termina por pontos ou tempo. Queda de conexão reserva a vaga por 30 segundos depois que o servidor detectar a desconexão, com retorno automático na mesma aba. Fechar ou recarregar perde o token. A saída definitiva de alguém interrompe a rodada e devolve o grupo à sala.
+
+## Implantação isolada na VPS
+
+Os exemplos pressupõem Linux com systemd, Python 3.12, Nginx local e HTTPS no domínio sem www. Confirme o proxy, o domínio canônico, a disponibilidade da porta local 8787 e das rotas /ws e /multiplayer/ antes de instalar. Guarde uma cópia da configuração atual. Se a origem mudar, ajuste ORIGIN no serviço para o endereço exato, sem barra final.
+
+1. Disponibilize a branch feature/multiplayer em /opt/mare-morta, fora da raiz pública, com leitura para o serviço. Não substitua a instalação da campanha. Crie o ambiente virtual e rode os testes conforme acima nesse diretório. Evite publicar a pasta .venv, os testes e o código Python como arquivos estáticos.
+2. Instale a unidade a seguir com privilégios administrativos, a partir de /opt/mare-morta.
+
+```sh
+sudo install -m 644 multiplayer/mare-morta.service /etc/systemd/system/mare-morta.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now mare-morta.service
+curl -fI http://127.0.0.1:8787/multiplayer/
+```
+
+3. Incorpore somente as rotas de nginx.conf.example ao bloco HTTPS do site. Mantenha a rota /vendor/three.js existente. Não abra a porta 8787 para a internet. Execute `sudo nginx -t && sudo systemctl reload nginx`.
+4. Valide https://sala-guerra.com/multiplayer/ com dois aparelhos e confirme o upgrade de /ws, a entrada por convite, o placar, a reconexão e a revanche. Faça um teste com seis participantes antes de divulgar. Confirme também a campanha atual. Só depois publique a alteração do menu em index.html pelo fluxo normal do site.
+5. Para reverter, restaure o menu e a configuração anterior, valide e recarregue o Nginx e execute `sudo systemctl disable --now mare-morta.service`.
+
+Para diagnóstico use `sudo journalctl -u mare-morta.service -n 60`. A capacidade de salas simultâneas depende da carga real da VPS. A configuração de exemplo não foi testada em produção.

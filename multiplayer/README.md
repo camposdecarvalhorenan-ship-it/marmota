@@ -58,3 +58,11 @@ Para diagnóstico use `sudo journalctl -u mare-morta.service -n 60`. A capacidad
 A campanha usa a malha reduzida do GLB do projeto. O ator básico permanece disponível durante o carregamento e em caso de falha. No multiplayer, o jogador pode escolher o operário ou o avatar original. O aro nos pés e a barra acima do capacete mostram a equipe. A escolha é visual e não altera a pontuação nem a área de contato.
 
 A malha de 19.420 triângulos e o atlas WebP são compartilhados entre os jogadores. Cada instância recebe um esqueleto próprio de 11 ossos e animação procedural. Para validar a malha execute `node multiplayer/test_worker.mjs` com Node 24 na raiz do projeto. A imagem acima é uma renderização do modelo no Blender.
+
+## Instalador para a primeira publicação
+
+O arquivo instalar.py contém o identificador da versão e os hashes do conteúdo que será baixado. Use Python 3.12 como root e execute primeiro com `--check` para conferir o ambiente sem instalar. Sem esse argumento, o instalador verifica o Nginx, o diretório /var/www/marmota, os três arquivos da campanha e a porta local antes de instalar. Se faltar suporte ao venv, o programa para e informa o pacote necessário.
+
+A instalação cria /opt/mare-morta, um ambiente Python, uma unidade systemd e um backup em /root. Inclui as rotas /multiplayer/ e /multiplayer/ws apenas no bloco HTTPS selecionado, recarrega o Nginx e verifica a página, a malha, a textura e o WebSocket antes de trocar os arquivos da campanha. Em caso de falha tratada tenta restaurar os arquivos alterados. Uma interrupção externa exige conferir o backup manualmente.
+
+O instalador foi preparado para uma primeira implantação. Se já houver uma instalação, ele para. Para reversão manual, restaure os três arquivos da campanha nos caminhos originais e nginx.original no caminho guardado em config-path. Teste o Nginx, recarregue-o e desabilite o serviço conforme a seção anterior.

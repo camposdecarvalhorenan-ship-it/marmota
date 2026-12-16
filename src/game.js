@@ -1,4 +1,6 @@
 import * as T from '../vendor/three.js'
+import {criarQuedas} from './queda.js'
+import {planta,bordo} from './map.js'
 import {lente} from './lente.js'
 import {carta} from './carta.js'
 import {ambiente} from './world.js'
@@ -98,10 +100,16 @@ function retirar(e){
   e.worker?.body.skeleton.dispose()
   scene.remove(e.mesh)
 }
+const quedas=criarQuedas(scene,retirar,e=>{
+  const [x,y,z]=bordo(e)
+  const piso=planta.terreno.niveis(x,y).find(h=>h<=z+.12&&h>=z-5)
+  return piso==null?e.h:e.h+piso-z
+})
 function ativar(){
   if(!pronto||estado==='jogo')return
   if(estado!=='pausa'){
     for(const e of modelos.values())retirar(e)
+    quedas.clear()
     modelos.clear();s=new Partida(explorar);s.lanterna=true
     if(!explorar){
       menu.hidden=true;estado='intro';pendente=false;ambienteSom(true)
@@ -153,11 +161,16 @@ function quadro(dt){
   entrada.simular(s,dt)
   radio(s);tensao(s)
   for(const e of s.inimigos){
+    if(e.caido)continue
     if(!modelos.has(e.id)){
       Object.assign(e,criarZumbi(scene,e.tipo));modelos.set(e.id,e)
     }
-    animar(e)
+    if(e.morto){
+      modelos.delete(e.id)
+      quedas.add(e,s.t,leve)
+    }else animar(e)
   }
+  quedas.update(s.t,p)
   for(const [id,e] of modelos)if(!s.inimigos.includes(e)){retirar(e);modelos.delete(id)}
   const balanco=op.steady?0:p.mov*(1-.77*p.foco)
   cam.fov=74-24*p.foco+(toque?0:p.corre*6);cam.updateProjectionMatrix()

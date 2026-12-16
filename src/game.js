@@ -94,10 +94,14 @@ function entrar(){
   anterior=performance.now();ambienteSom(true)
   amostra=0;quadros=0
 }
+function retirar(e){
+  e.worker?.body.skeleton.dispose()
+  scene.remove(e.mesh)
+}
 function ativar(){
   if(!pronto||estado==='jogo')return
   if(estado!=='pausa'){
-    for(const e of modelos.values())scene.remove(e.mesh)
+    for(const e of modelos.values())retirar(e)
     modelos.clear();s=new Partida(explorar);s.lanterna=true
     if(!explorar){
       menu.hidden=true;estado='intro';pendente=false;ambienteSom(true)
@@ -154,7 +158,7 @@ function quadro(dt){
     }
     animar(e)
   }
-  for(const [id,e] of modelos)if(!s.inimigos.includes(e)){scene.remove(e.mesh);modelos.delete(id)}
+  for(const [id,e] of modelos)if(!s.inimigos.includes(e)){retirar(e);modelos.delete(id)}
   const balanco=op.steady?0:p.mov*(1-.77*p.foco)
   cam.fov=74-24*p.foco+(toque?0:p.corre*6);cam.updateProjectionMatrix()
   cam.position.set(p.x,p.y+balanco*.023*Math.sin(p.fase*2),p.z)

@@ -77,7 +77,7 @@ $('private').onchange=()=>$('create').textContent=$('private').checked?'Criar sa
 $('list').onclick=refresh
 $('code').onkeydown=e=>{if(e.key==='Enter')enter('join')}
 function connect(){
-  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws')
+  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/multiplayer/ws')
   ws.onopen=()=>{
     $('connection').textContent='Online'
     if(session)send('resume',session)

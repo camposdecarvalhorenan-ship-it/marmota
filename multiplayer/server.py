@@ -155,7 +155,7 @@ def join(m,ws):
     if len(ps)>=2*r['cap']: raise ValueError('Sala lotada.')
     team=int(sum(q['team']==0 for q in ps)>len(ps)/2)
     p=dict(id=uid,level=r['level'],name=n,team=team,ready=False,ws=ws,token=secrets.token_urlsafe(24),
-           points=0,last=0,flash=0,slot=0,look=str(m.get('look')) if m.get('look') in ('1','2') else '0')
+           points=0,last=0,flash=0,slot=0,look=str(m.get('look')) if m.get('look') in ('1','2','z') else '0')
     spawn(p)
     r['players'][uid]=p
     r['event']=n+' entrou.'
@@ -251,7 +251,7 @@ async def loop(app):
                     except (ConnectionError,TimeoutError): asyncio.create_task(ws.close())
 
 async def socket(req):
-    if req.headers.get('Origin')!=os.getenv('ORIGIN','http://127.0.0.1:8787'): raise web.HTTPForbidden()
+    if req.headers.get('Origin') not in os.getenv('ORIGIN','http://127.0.0.1:8787').split(','): raise web.HTTPForbidden()
     ws=web.WebSocketResponse(heartbeat=12,max_msg_size=1024,compress=False)
     await ws.prepare(req)
     p=r=None
@@ -299,8 +299,8 @@ def app():
     a=web.Application()
     a[last_state]={}
     a.cleanup_ctx.append(life)
-    a.router.add_get('/ws',socket)
-    files=['index.html','arena.js','ui.js','ui.css','heliponto.js','../vendor/three.js','../src/malha.js']
+    a.router.add_get('/multiplayer/ws',socket)
+    files=['worker.js','worker.bin','worker.webp','index.html','arena.js','ui.js','ui.css','heliponto.js','../vendor/three.js','../src/malha.js']
     files.extend(f'../assets/setores/{i}-baixo.bin' for i in range(6))
     for path in files:
         url=path[2:] if path.startswith('..') else '/multiplayer/'+path

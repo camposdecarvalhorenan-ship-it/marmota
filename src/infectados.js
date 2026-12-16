@@ -1,3 +1,4 @@
+import {preloadWorker,makeWorker} from '../multiplayer/worker.js'
 import * as T from '../vendor/three.js'
 import {grupo,Forma,halo,sombra} from './model.js'
 import {metal} from './superficies.js'
@@ -128,6 +129,9 @@ function membros(torso,g,k,cor,pele){
 }
 
 const moldes=[]
+preloadWorker()
+const baseShadow=new T.Group()
+sombra(baseShadow,0,0,1.55,1.25)
 function infectado(tipo){
   const g=grupo(),torso=grupo(g,0,.891,0)
   torso.name='peito'
@@ -160,6 +164,15 @@ function infectado(tipo){
   return g
 }
 export function criarZumbi(scene,tipo){
+  const worker=makeWorker()
+  if(worker){
+    const mesh=baseShadow.clone()
+    mesh.add(worker.body)
+    const escala=[1,.92,1.2][tipo]
+    mesh.scale.set(escala*(tipo===2?1.24:1),escala,escala)
+    scene.add(mesh)
+    return {mesh,escala,worker}
+  }
   moldes[tipo]??=infectado(tipo)
   const mesh=moldes[tipo].clone(),get=nome=>mesh.getObjectByName(nome)
   const escala=[1,.92,1.2][tipo]
@@ -178,6 +191,10 @@ export function animar(e){
   const deslocamento=e.tipo===1?.55:.37
   mesh.position.set(e.x,e.h-.026+.019*Math.cos(2*passo)-e.morto*.14-Math.max(0,e.morto-.63)*1.9,e.z)
   mesh.rotation.set(-morte*1.56,e.angulo,0,'YXZ')
+  if(e.worker){
+    e.worker.pose(passo,1-morte,ataque,e.recuo*1.42,escada)
+    return
+  }
   peito.rotation.set(.254+.041*g+ataque*.29-e.recuo*1.42,-f*.117,.062*g+.045)
   rosto.rotation.set(-.22+f*.089,.154*g,.103*f-.125+.051*Math.sin(passo*2.4))
   for(let j=0;j<2;j++){

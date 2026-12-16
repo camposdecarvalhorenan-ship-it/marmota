@@ -6,7 +6,7 @@ After=network.target
 DynamicUser=yes
 WorkingDirectory=/opt/mare-morta/multiplayer
 ExecStart=/opt/mare-morta/.venv/bin/python -B server.py
-Environment=ORIGIN=https://sala-guerra.com
+Environment=ORIGIN=https://sala-guerra.com,https://www.sala-guerra.com
 Restart=on-failure
 PrivateTmp=true
 ProtectSystem=strict

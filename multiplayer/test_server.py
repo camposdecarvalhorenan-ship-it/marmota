@@ -9,7 +9,7 @@ class Multiplayer(AioHTTPTestCase):
         return app()
 
     async def connect(self):
-        return await self.client.ws_connect('/ws',origin=os.getenv('ORIGIN','http://127.0.0.1:8787'))
+        return await self.client.ws_connect('/multiplayer/ws',origin=os.getenv('ORIGIN','http://127.0.0.1:8787').split(',')[0])
 
     async def receive(self,w,key,value=None):
         async with asyncio.timeout(3):
@@ -197,3 +197,14 @@ class Multiplayer(AioHTTPTestCase):
         await self.send(c,'list')
         self.assertEqual(await self.receive(c,'list'),dict(list=[],ranking=[]))
         for w in (a,b,c): await w.close()
+
+    async def test_worker(self):
+        for file in ['worker.bin','worker.webp','worker.js']:
+            async with self.client.get('/multiplayer/'+file) as res:
+                self.assertEqual(res.status,200)
+                self.assertTrue(len(await res.read())>1000)
+        a=await self.connect()
+        await self.send(a,'create',name='Teste',mode='1',look='z')
+        state=await self.receive(a,'players')
+        self.assertEqual(state['players'][0]['look'],'z')
+        await a.close()

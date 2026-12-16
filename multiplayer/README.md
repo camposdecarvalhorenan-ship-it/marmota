@@ -33,7 +33,7 @@ Escolha um nome de 2 a 20 caracteres e crie a sala. Copie o convite para a outra
 
 ## Implantação isolada na VPS
 
-Os exemplos pressupõem Linux com systemd, Python 3.12, Nginx local e HTTPS no domínio sem www. Confirme o proxy, o domínio canônico, a disponibilidade da porta local 8787 e das rotas /ws e /multiplayer/ antes de instalar. Guarde uma cópia da configuração atual. Se a origem mudar, ajuste ORIGIN no serviço para o endereço exato, sem barra final.
+Os exemplos pressupõem Linux com systemd, Python 3.12, Nginx local e HTTPS no domínio sem www. Confirme o proxy, o domínio canônico, a disponibilidade da porta local 8787 e das rotas /multiplayer/ws e /multiplayer/ antes de instalar. Guarde uma cópia da configuração atual. Se a origem mudar, ajuste ORIGIN no serviço para o endereço exato, sem barra final.
 
 1. Disponibilize a branch feature/multiplayer em /opt/mare-morta, fora da raiz pública, com leitura para o serviço. Não substitua a instalação da campanha. Crie o ambiente virtual e rode os testes conforme acima nesse diretório. Evite publicar a pasta .venv, os testes e o código Python como arquivos estáticos.
 2. Instale a unidade a seguir com privilégios administrativos, a partir de /opt/mare-morta.
@@ -46,7 +46,15 @@ curl -fI http://127.0.0.1:8787/multiplayer/
 ```
 
 3. Incorpore somente as rotas de nginx.conf.example ao bloco HTTPS do site. Mantenha as rotas estáticas da campanha /vendor/three.js, /src/malha.js e /assets/setores/0-baixo.bin até /assets/setores/5-baixo.bin. Confira que retornam os arquivos corretos e não a página inicial. Não abra a porta 8787 para a internet. Execute `sudo nginx -t && sudo systemctl reload nginx`.
-4. Valide https://sala-guerra.com/multiplayer/ com dois aparelhos e confirme o upgrade de /ws, a entrada por convite, o placar, a reconexão e a revanche. Faça um teste com seis participantes antes de divulgar. Confirme também a campanha atual. Só depois publique a alteração do menu em index.html pelo fluxo normal do site.
+4. Valide https://sala-guerra.com/multiplayer/ com dois aparelhos e confirme o upgrade de /multiplayer/ws, a entrada por convite, o placar, a reconexão e a revanche. Faça um teste com seis participantes antes de divulgar. Confirme também a campanha atual. Só depois publique a alteração do menu em index.html pelo fluxo normal do site.
 5. Para reverter, restaure o menu e a configuração anterior, valide e recarregue o Nginx e execute `sudo systemctl disable --now mare-morta.service`.
 
 Para diagnóstico use `sudo journalctl -u mare-morta.service -n 60`. A capacidade de salas simultâneas depende da carga real da VPS. A configuração de exemplo não foi testada em produção.
+
+## Zumbi operário
+
+![Prévia do modelo otimizado](worker-preview.jpg)
+
+A campanha usa a malha reduzida do GLB do projeto. O ator básico permanece disponível durante o carregamento e em caso de falha. No multiplayer, o jogador pode escolher o operário ou o avatar original. O aro nos pés e a barra acima do capacete mostram a equipe. A escolha é visual e não altera a pontuação nem a área de contato.
+
+A malha de 19.420 triângulos e o atlas WebP são compartilhados entre os jogadores. Cada instância recebe um esqueleto próprio de 11 ossos e animação procedural. Para validar a malha execute `node multiplayer/test_worker.mjs` com Node 24 na raiz do projeto. A imagem acima é uma renderização do modelo no Blender.

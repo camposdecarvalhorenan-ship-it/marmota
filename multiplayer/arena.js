@@ -1,3 +1,4 @@
+import {preloadWorker,makeWorker} from './worker.js'
 import {heliponto} from './heliponto.js'
 import * as T from '../vendor/three.js'
 const $=id=>document.getElementById(id)
@@ -70,8 +71,26 @@ export function arena(root,boxes,send,level){
     }
     block(g,light,0,.92,0,.6,.08,.4)
     block(g,0x182530,0,1.6,0,.43,.42,.43)
-    block(g,[c,light,yellow][p.look],0,1.82,0,.52,.21,.52)
+    block(g,([c,light,yellow][p.look]??c),0,1.82,0,.52,.21,.52)
     block(g,0x76d6ed,0,1.63,-.22,.39,.14,.04)
+    if(p.look==='z'){
+      const basic=[...g.children]
+      preloadWorker().then(ok=>{
+        if(!ok||!g.parent)return
+        const worker=makeWorker()
+        for(const part of basic)g.remove(part)
+        worker.body.rotation.y=Math.PI
+        g.add(worker.body)
+        g.userData.worker=worker
+        g.userData.phase=0
+        // Aro e distintivo mantêm as equipes distinguíveis com a mesma roupa.
+        const ring=new T.Mesh(new T.TorusGeometry(.43,.028,6,32),mats.get(c))
+        ring.position.y=.04;ring.rotation.x=Math.PI/2
+        g.add(ring)
+        g.userData.ring=ring
+        block(g,c,0,2,0,.37,.082,.09)
+      })
+    }
     if(ally){
       const el=document.createElement('canvas');el.width=512;el.height=76
       const ctx=el.getContext('2d');ctx.fillStyle='#00121cc9';ctx.fillRect(0,0,512,76)
@@ -96,6 +115,8 @@ export function arena(root,boxes,send,level){
     if(document.pointerLockElement)document.exitPointerLock()
     for(const g of models.values()){
       scene.remove(g)
+      g.userData.worker?.body.skeleton.dispose()
+      g.userData.ring?.geometry.dispose()
       for(const o of g.children)if(o.isSprite){o.material.map.dispose();o.material.dispose()}
     }
     models.clear();$('scores').hidden=true
@@ -138,7 +159,15 @@ export function arena(root,boxes,send,level){
     if(!active)return
     const blend=1-Math.exp(-Math.min(t-prior,120)/35)
     prior=t
-    for(const g of models.values())g.position.lerp(g.userData.destination,blend)
+    for(const g of models.values()){
+      const data=g.userData,distance=g.position.distanceTo(data.destination)*blend
+      g.position.lerp(data.destination,blend)
+      if(data.worker){
+        data.phase+=distance*3.3
+        data.worker.pose(data.phase,Math.min(1,distance*45),data.reach||0)
+        data.reach*=.84
+      }
+    }
     if(t-last>=40&&countdown<=0){
       send('move',{a:a+keys.has('KeyD')-keys.has('KeyA'),b:b+keys.has('KeyW')-keys.has('KeyS'),yaw,fire:tapped||fire||keys.has('Space')})
       tapped=false;last=t
@@ -171,6 +200,8 @@ export function arena(root,boxes,send,level){
       const target=g.userData.destination??=new T.Vector3()
       target.set(p.x,0,p.z)
       if(!g.visible||g.position.distanceToSquared(target)>1.5)g.position.copy(target)
+      if(g.userData.flash!==p.flash)g.userData.reach=1
+      g.userData.flash=p.flash
       g.rotation.y=p.yaw;g.visible=p.hp>0
     }
     const sec=Math.ceil(m.left)

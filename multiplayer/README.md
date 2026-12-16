@@ -61,8 +61,10 @@ A malha de 19.420 triângulos e o atlas WebP são compartilhados entre os jogado
 
 ## Instalador para a primeira publicação
 
-O arquivo instalar.py contém o identificador da versão e os hashes do conteúdo que será baixado. Use Python 3.12 como root e execute primeiro com `--check` para conferir o ambiente sem instalar. Sem esse argumento, o instalador verifica o Nginx, o diretório /var/www/marmota, os três arquivos da campanha e a porta local antes de instalar. Se faltar suporte ao venv, o programa para e informa o pacote necessário.
+O arquivo instalar.py contém o identificador da versão e os hashes do conteúdo que será baixado. Use Python 3.12 como root e execute primeiro com `--check` para conferir o ambiente sem instalar. Sem esse argumento, o instalador verifica o Nginx, a raiz /var/www/marmota/current, os três arquivos da campanha e a porta local antes de instalar. Se faltar suporte ao venv, o programa para e informa o pacote necessário.
 
 A instalação cria /opt/mare-morta, um ambiente Python, uma unidade systemd e um backup em /root. Inclui as rotas /multiplayer/ e /multiplayer/ws apenas no bloco HTTPS selecionado, recarrega o Nginx e verifica a página, a malha, a textura e o WebSocket antes de trocar os arquivos da campanha. Em caso de falha tratada tenta restaurar os arquivos alterados. Uma interrupção externa exige conferir o backup manualmente.
 
-O instalador foi preparado para uma primeira implantação. Se já houver uma instalação, ele para. Para reversão manual, restaure os três arquivos da campanha nos caminhos originais e nginx.original no caminho guardado em config-path. Teste o Nginx, recarregue-o e desabilite o serviço conforme a seção anterior.
+Quando current é um link para uma versão dentro de /var/www/marmota, o instalador cria uma versão irmã com links físicos para os arquivos inalterados, grava os três arquivos novos separadamente e troca o link current. O destino anterior fica registrado em current-target no backup. Nesse caso, para reverter a campanha, restaure o destino anterior de current em vez de copiar os três arquivos. Se current for uma pasta comum, os arquivos serão substituídos individualmente com backup.
+
+O instalador foi preparado para uma primeira implantação. Se já houver uma instalação, ele para. Para reversão manual, restaure a campanha conforme o tipo de current e nginx.original no caminho guardado em config-path. Teste o Nginx, recarregue-o e desabilite o serviço conforme a seção anterior.

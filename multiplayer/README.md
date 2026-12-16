@@ -70,3 +70,11 @@ Quando current é um link para uma versão dentro de /var/www/marmota, o instala
 O instalador foi preparado para uma primeira implantação. Se já houver uma instalação, ele para. Para reversão manual, restaure a campanha conforme o tipo de current e nginx.original no caminho guardado em config-path. Teste o Nginx, recarregue-o e desabilite o serviço conforme a seção anterior.
 
 O instalador reconhece as edições 08 (884f187) e 09 (216adfb) pelos hashes do menu e dos módulos da campanha. Preserva a edição do rodapé e interrompe a instalação se os arquivos locais não corresponderem a essas referências.
+
+## Corpos e gosma na campanha
+
+Após a instalação inicial, execute atualizar_queda.py na VPS como root. Ele confere a versão, cria um backup e publica os dois módulos da campanha. O multiplayer mantém o retorno dos jogadores. A prévia abaixo foi renderizada no Blender com a pose final e os respingos gerados pelo jogo.
+
+![Queda no convés](queda-preview.jpg)
+
+A cena preserva os seis corpos mais recentes em modo leve e doze em modo normal. O jogo oculta os corpos além de 32 metros e volta a exibi-los quando o jogador retorna. Reiniciar a campanha limpa os corpos. Para verificar a animação e a limpeza, execute `node multiplayer/test_queda.mjs` na raiz do repositório.

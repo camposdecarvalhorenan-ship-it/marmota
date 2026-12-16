@@ -10,7 +10,9 @@ SITE=BASE/'current'
 DEST=Path('/opt/mare-morta')
 UNIT=Path('/etc/systemd/system/mare-morta.service')
 HOST='sala-guerra.com'
-OLD={'index.html':'b6f4c42025135435d7633662abace07547e130bf',
+INDEX_08='2cd509f3ed01db3a38096c21f857e15d961851ca'  # 884f187
+INDEX_09='b6f4c42025135435d7633662abace07547e130bf'  # 216adfb
+OLD={'index.html':(INDEX_08,INDEX_09),
      'src/game.js':'4966d50dc058834dbd6a3279e6d6296d197c9f26',
      'src/infectados.js':'ba1f0220ceda7ac0cb9c6ee89d86b70503bfab26'}
 
@@ -60,10 +62,18 @@ def write(path,data):
     os.replace(tmp.name,path)
 
 def verify_old(path,expected):
+    accepted=(expected,) if isinstance(expected,str) else expected
     raw=path.read_bytes().rstrip()+b'\n'
     for data in (raw,raw[:-1]):
-        if hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()==expected:return
+        digest=hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()
+        if digest in accepted:return digest
     raise RuntimeError(f'{path} difere da campanha de referência. Parei antes de substituir arquivos.')
+
+def menu_for_edition(data,edition):
+    if edition==INDEX_09:return data
+    marker=b'FPSO BOTAFOGO &nbsp; / &nbsp; 09</div></footer>'
+    require(edition==INDEX_08 and data.count(marker)==1,'Rodapé da campanha incompatível.')
+    return data.replace(marker,marker.replace(b' 09<',b' 08<'))
 
 def resolve_site():
     site=SITE.resolve(strict=True)
@@ -75,9 +85,12 @@ def check_campaign(site):
     for name,expected in OLD.items():
         file=site/name
         require(file.is_file() and file.resolve()==file,'Caminho inesperado '+str(file))
-        verify_old(file,expected)
+        digest=verify_old(file,expected)
+        if name=='index.html':edition=digest
     for name in ['vendor/three.js','src/malha.js']+[f'assets/setores/{i}-baixo.bin' for i in range(6)]:
         require((site/name).is_file(),'Falta o recurso '+name)
+
+    return edition
 
 def switch_link(target,expected):
     require(SITE.is_symlink() and resolve_site()==expected,'A versão ativa mudou. Confira current.')
@@ -112,10 +125,11 @@ def preflight():
     require(not os.path.lexists(DEST) and not os.path.lexists(UNIT),'O serviço ou diretório já existe. Confira a instalação anterior.')
     with socket.socket() as sock: sock.bind(('127.0.0.1',8787))
     site=resolve_site()
-    check_campaign(site)
+    edition=check_campaign(site)
+    print('Edição da campanha:', '08' if edition==INDEX_08 else '09',flush=True)
     print('Configuração compatível em',config[0],flush=True)
     print('Campanha ativa em',site,flush=True)
-    return (*config,site)
+    return (*config,site,edition)
 
 def fetch(path):
     target=DEST/path
@@ -123,13 +137,13 @@ def fetch(path):
     run('curl','-fsSL','--proto','=https','--max-time','60','--retry','2',URL+path,'-o',target)
     require(hashlib.sha256(target.read_bytes()).hexdigest()==FILES[path],'Conteúdo divergente em '+path)
 
-def check_url(url,expected):
+def check_url(url,expected,checksum=None):
     content=subprocess.check_output(['curl','-fsS','--noproxy','*','--max-time','8',
              '--resolve',HOST+':443:127.0.0.1',url])
-    require(hashlib.sha256(content).hexdigest()==FILES[expected],'Resposta inesperada em '+url)
+    require(hashlib.sha256(content).hexdigest()==(checksum or FILES[expected]),'Resposta inesperada em '+url)
 
 def main():
-    config,text,pos,site=preflight()
+    config,text,pos,site,edition=preflight()
     if '--check' in sys.argv:return
     os.umask(0o022)
     backup=Path(tempfile.mkdtemp(prefix='mare-backup-',dir='/root'))
@@ -143,6 +157,10 @@ def main():
     switched=False
     try:
         for name in FILES: fetch(name)
+        require(verify_old(backup/'index.html',OLD['index.html'])==edition,'A edição mudou durante a instalação.')
+        menu=DEST/'index.html'
+        menu.write_bytes(menu_for_edition(menu.read_bytes(),edition))
+        menu_sha=hashlib.sha256(menu.read_bytes()).hexdigest()
         target=stage_campaign(site,backup)
         python=DEST/'.venv/bin/python'
         run('python3','-m','venv',DEST/'.venv')
@@ -179,7 +197,7 @@ def main():
                 require(resolve_site()==site,'A versão ativa mudou.')
                 write(site/name,(DEST/name).read_bytes())
                 changed.append((site/name,original))
-            check_url('https://'+HOST+'/'+name,name)
+            check_url('https://'+HOST+'/'+name,name,menu_sha if name=='index.html' else None)
         run('systemctl','enable',UNIT.name)
         print('OK. Abra https://sala-guerra.com/multiplayer/')
     except BaseException:

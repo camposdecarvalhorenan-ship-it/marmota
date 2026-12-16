@@ -68,3 +68,5 @@ A instalação cria /opt/mare-morta, um ambiente Python, uma unidade systemd e u
 Quando current é um link para uma versão dentro de /var/www/marmota, o instalador cria uma versão irmã com links físicos para os arquivos inalterados, grava os três arquivos novos separadamente e troca o link current. O destino anterior fica registrado em current-target no backup. Nesse caso, para reverter a campanha, restaure o destino anterior de current em vez de copiar os três arquivos. Se current for uma pasta comum, os arquivos serão substituídos individualmente com backup.
 
 O instalador foi preparado para uma primeira implantação. Se já houver uma instalação, ele para. Para reversão manual, restaure a campanha conforme o tipo de current e nginx.original no caminho guardado em config-path. Teste o Nginx, recarregue-o e desabilite o serviço conforme a seção anterior.
+
+O instalador reconhece as edições 08 (884f187) e 09 (216adfb) pelos hashes do menu e dos módulos da campanha. Preserva a edição do rodapé e interrompe a instalação se os arquivos locais não corresponderem a essas referências.

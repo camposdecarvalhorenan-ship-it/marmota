@@ -81,3 +81,20 @@ class InstallTests(unittest.TestCase):
                 site.unlink()
                 site.symlink_to(base.parent)
                 with self.assertRaises(RuntimeError):instalar.resolve_site()
+
+class CampaignVersions(unittest.TestCase):
+    def test_known_versions_and_local_changes(self):
+        menu=(Path(__file__).resolve().parent.parent/'index.html').read_bytes()
+        with tempfile.TemporaryDirectory() as tmp:
+            file=Path(tmp)/'index.html'
+            for version,number in [(instalar.INDEX_08,b'08'),(instalar.INDEX_09,b'09')]:
+                updated=instalar.menu_for_edition(menu,version)
+                self.assertIn(b' '+number+b'</div></footer>',updated)
+                self.assertIn(b'id="online"',updated)
+                baseline=updated.split(b'<style>')[0]+updated.split(b'</style>')[1]
+                baseline=b'\n'.join(line for line in baseline.split(b'\n') if b'id="online"' not in line)
+                file.write_bytes(baseline)
+                self.assertEqual(instalar.verify_old(file,instalar.OLD['index.html']),version)
+                file.write_bytes(baseline+b'<!-- ajuste local -->')
+                with self.assertRaises(RuntimeError):
+                    instalar.verify_old(file,instalar.OLD['index.html'])

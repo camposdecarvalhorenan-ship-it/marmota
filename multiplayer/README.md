@@ -1,6 +1,12 @@
-# Maré Morta • Convés Central
+# Maré Morta • Convés Central e Heliponto
 
 Beta de arena independente em Three.js. A campanha continua local. O servidor mantém as salas em memória em um único processo. Reiniciar encerra as partidas. Não há cadastro, classificação persistente, voz nem infectados. O nome identifica o jogador dentro da sala e não comprova identidade.
+
+## Arenas e convites
+
+O anfitrião escolhe o Convés Central ou o Heliponto ao criar a sala. A segunda arena reutiliza os seis primeiros setores simplificados da popa da campanha, com um piso circular e obstáculos próprios para a partida. Se o carregamento da malha falhar, o cenário básico permanece disponível. Quando uma equipe está cheia, Trocar equipe envia um pedido que um jogador do outro lado pode aceitar. Ambos precisam reconfirmar presença. Há três segundos de contagem antes do início da rodada.
+
+No celular, Compartilhar convite abre a folha de compartilhamento quando disponível. Em outros navegadores, o botão copia o endereço ou apresenta o link para cópia manual. No computador, segure Tab para consultar o placar.
 
 ## Teste local
 
@@ -15,7 +21,7 @@ python3 -m venv .venv
 
 Abra http://127.0.0.1:8787/multiplayer/ em duas janelas. Use esse endereço exato para a validação de origem. O servidor local serve apenas o multiplayer e o Three.js. O link para a campanha requer o site completo.
 
-Escolha um nome de 2 a 20 caracteres e crie a sala. Copie o convite para a outra janela e entre com outro nome. Todos devem confirmar presença. A estrela indica quem pode iniciar. X1, 2x2 e 3x3 exigem times completos. Livre aceita de 1 a 3 por lado. Tecla Espaço ou clique emite pulsos. Esc libera o cursor. No celular use as duas metades para movimento e visão e o botão Pulso. A mira é horizontal. A partida termina por pontos ou tempo. Queda de conexão reserva a vaga por 30 segundos depois que o servidor detectar a desconexão, com retorno automático na mesma aba. Fechar ou recarregar perde o token. A saída definitiva de alguém interrompe a rodada e devolve o grupo à sala.
+Escolha um nome de 2 a 20 caracteres e crie a sala. Copie o convite para a outra janela e entre com outro nome. Todos devem confirmar presença. A estrela indica quem pode iniciar. X1, 2x2 e 3x3 exigem times completos. Livre aceita de 1 a 3 por lado. Tecla Espaço ou clique emite pulsos. Esc libera o cursor. No celular use as duas metades para movimento e visão e o botão Pulso. A mira é horizontal. A partida termina por pontos ou tempo. Queda de conexão reserva a vaga por 30 segundos depois que o servidor detectar a desconexão, com retorno automático na mesma aba. Com sessionStorage disponível, recarregar a mesma aba com o código da sala permite retomar a vaga dentro desse prazo. O botão Sair libera a vaga imediatamente. A saída definitiva de alguém interrompe a rodada e devolve o grupo à sala.
 
 ## Implantação isolada na VPS
 
@@ -31,7 +37,7 @@ sudo systemctl enable --now mare-morta.service
 curl -fI http://127.0.0.1:8787/multiplayer/
 ```
 
-3. Incorpore somente as rotas de nginx.conf.example ao bloco HTTPS do site. Mantenha a rota /vendor/three.js existente. Não abra a porta 8787 para a internet. Execute `sudo nginx -t && sudo systemctl reload nginx`.
+3. Incorpore somente as rotas de nginx.conf.example ao bloco HTTPS do site. Mantenha as rotas estáticas da campanha /vendor/three.js, /src/malha.js e /assets/setores/0-baixo.bin até /assets/setores/5-baixo.bin. Confira que retornam os arquivos corretos e não a página inicial. Não abra a porta 8787 para a internet. Execute `sudo nginx -t && sudo systemctl reload nginx`.
 4. Valide https://sala-guerra.com/multiplayer/ com dois aparelhos e confirme o upgrade de /ws, a entrada por convite, o placar, a reconexão e a revanche. Faça um teste com seis participantes antes de divulgar. Confirme também a campanha atual. Só depois publique a alteração do menu em index.html pelo fluxo normal do site.
 5. Para reverter, restaure o menu e a configuração anterior, valide e recarregue o Nginx e execute `sudo systemctl disable --now mare-morta.service`.
 

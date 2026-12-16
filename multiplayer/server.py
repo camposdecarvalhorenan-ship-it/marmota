@@ -8,6 +8,11 @@ MODES = {'1': (1,300,10), '2': (2,480,20), '3': (3,600,30), 'livre': (3,480,20)}
 # Centro X/Z, largura, comprimento. As mesmas caixas são desenhadas pelo cliente.
 BOXES = [[x*s,z*s,w,d] for s in (1,-1) for x,z,w,d in
          [(6,8,5,2),(-5,5,2,5),(2.8,1,2,3),(9,-2,2,4)]]
+HELIPAD = [[x*s,z*s,w,d] for s in (1,-1) for x,z,w,d in
+           [(5.8,3,2,3),(-3.4,5,3,1.5),(1.8,0,1.2,2.5)]]
+def obstacles(level):
+    return HELIPAD if level=='heli' else BOXES
+
 rooms = {}
 clock = time.monotonic
 
@@ -19,18 +24,23 @@ def name_of(value):
         raise ValueError('Use de 2 a 20 caracteres, com letras ou números.')
     return n
 
-def blocked(x,z):
-    return abs(x)>11.6 or abs(z)>15.6 or any(
-        abs(x-a)<w/2+.36 and abs(z-b)<d/2+.36 for a,b,w,d in BOXES)
+def blocked(x,z,level='deck'):
+    outside = x*x+z*z>10.6**2 if level=='heli' else abs(x)>11.6 or abs(z)>15.6
+    return outside or any(
+        abs(x-a)<w/2+.36 and abs(z-b)<d/2+.36 for a,b,w,d in obstacles(level))
 
 def spawn(p):
     s = 1 if p['team']==0 else -1
     i = p['slot']
-    p.update(x=[0,-3,3][i]*s,z=13*s,yaw=0 if s==1 else math.pi,
+    p.update(x=[0,-3,3][i]*s,z=(8.5 if p["level"]=="heli" else 13)*s,yaw=0 if s==1 else math.pi,
              hp=100,shield=1.6,wait=0,cool=0)
 
 def tick(r,dt):
     ps = list(r['players'].values())
+    if r.get('countdown',0)>0:
+        r['countdown']=max(0,r['countdown']-dt)
+        return
+    level=r['level']
     r['left'] = max(0,r['left']-dt)
     for p in ps:
         if p['wait']>0:
@@ -44,9 +54,9 @@ def tick(r,dt):
         p['yaw']=y
         v=dt*5.6/max(1,math.hypot(a,b))
         x=p['x']+v*(a*math.cos(y)-b*math.sin(y))
-        if not blocked(x,p['z']): p['x']=x
+        if not blocked(x,p['z'],level): p['x']=x
         z=p['z']-v*(a*math.sin(y)+b*math.cos(y))
-        if not blocked(p['x'],z): p['z']=z
+        if not blocked(p['x'],z,level): p['z']=z
         if not f or p['cool']>0: continue
         p.update(cool=.29,shield=0,flash=p['flash']+1)
         targets=[]
@@ -56,7 +66,7 @@ def tick(r,dt):
             distance=math.hypot(dx,dz)
             if dx*math.sin(y)+dz*math.cos(y)>0 or abs(dx*math.cos(y)-dz*math.sin(y))>.54: continue
             steps=max(1,math.ceil(distance*10))
-            if not any(blocked(p['x']+dx*i/steps,p['z']+dz*i/steps) for i in range(1,steps)):
+            if not any(blocked(p['x']+dx*i/steps,p['z']+dz*i/steps,level) for i in range(1,steps)):
                 targets.append((distance,q))
         if targets:
             q=min(targets,key=lambda t:t[0])[1]
@@ -73,6 +83,7 @@ def tick(r,dt):
 def remove(r,p):
     ps=r['players']
     del ps[p['id']]
+    r.pop('swap',None)
     if not ps:
         rooms.pop(r['code'],None)
         return
@@ -83,12 +94,16 @@ def remove(r,p):
         for q in ps.values(): q['ready']=False
     else: r['event']=p['name']+' saiu.'
 
+class BusySession(ValueError):
+    pass
+
 def join(m,ws):
     code=str(m.get('code','')).strip().upper()
     r=rooms.get(code)
     if m['op']=='resume':
         p=next((p for p in r['players'].values() if p['token']==m.get('token')),None) if r else None
-        if not p or p['ws']: raise ValueError('Sessão indisponível.')
+        if not p or (not p['ws'] and clock()>=p['expires']): raise ValueError('Sessão expirada.')
+        if p['ws']: raise BusySession('Esta vaga está em uso em outra aba.')
         p.update(ws=ws,last=0)
         return r,p
     n=name_of(m.get('name'))
@@ -97,17 +112,18 @@ def join(m,ws):
         mode=str(m.get('mode'))
         if mode not in MODES or len(rooms)>=100: raise ValueError('Sala indisponível.')
         cap,duration,goal=MODES[mode]
+        level='heli' if m.get('level')=='heli' else 'deck'
         while True:
             code=''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(6))
             if code not in rooms: break
-        r=rooms[code]=dict(code=code,mode=mode,cap=cap,duration=duration,goal=goal,
+        r=rooms[code]=dict(code=code,level=level,mode=mode,cap=cap,duration=duration,goal=goal,
             public=m.get('public') is True,phase='sala',players={},host=uid,score=[0,0],left=duration)
     if not r or r['phase']!='sala': raise ValueError('Sala inexistente ou em partida.')
     ps=list(r['players'].values())
     if any(q['name'].casefold()==n.casefold() for q in ps): raise ValueError('Nome já utilizado nesta sala.')
     if len(ps)>=2*r['cap']: raise ValueError('Sala lotada.')
     team=int(sum(q['team']==0 for q in ps)>len(ps)/2)
-    p=dict(id=uid,name=n,team=team,ready=False,ws=ws,token=secrets.token_urlsafe(24),
+    p=dict(id=uid,level=r['level'],name=n,team=team,ready=False,ws=ws,token=secrets.token_urlsafe(24),
            points=0,last=0,flash=0,slot=0,look=str(m.get('look')) if m.get('look') in ('1','2') else '0')
     spawn(p)
     r['players'][uid]=p
@@ -128,14 +144,33 @@ def command(r,p,m):
         for q in ps: q.update(ready=False,points=0)
     elif r['phase']=='sala':
         if op=='team':
-            if sum(q['team']!=p['team'] for q in ps)>=r['cap']: raise ValueError('Equipe cheia.')
+            other=[q for q in ps if q['team']!=p['team']]
+            if len(other)>=r['cap']:
+                requester=r['players'].get(r.get('swap'))
+                if requester is p:
+                    r.pop('swap')
+                    r['event']='Troca cancelada.'
+                    return
+                if requester is None:
+                    r['swap']=p['id']
+                    r['event']=p['name']+' pediu uma troca de equipe.'
+                    p['ready']=False
+                    return
+                if requester not in other: raise ValueError('Já existe uma troca pendente.')
+                requester.update(team=p['team'],ready=False)
+            r.pop('swap',None)
             p.update(team=1-p['team'],ready=False)
+            r['event']=p['name']+' mudou de equipe.'
         elif op=='rename':
             n=name_of(m.get('name'))
             if any(q!=p and q['name'].casefold()==n.casefold() for q in ps): raise ValueError('Nome já utilizado.')
             p.update(name=n,ready=False)
             r['event']=n+' atualizou o nome.'
-        elif op=='ready': p['ready']=not p['ready']
+        elif op=='ready':
+            if r.get('swap')==p['id']:
+                r.pop('swap')
+                r['event']='Troca cancelada.'
+            p['ready']=not p['ready']
         elif op=='start' and p['id']==r['host']:
             if len(set(q['team'] for q in ps))!=2 or (r['mode']!='livre' and len(ps)!=2*r['cap']):
                 raise ValueError('Complete as equipes. Use Livre para times desiguais.')
@@ -145,7 +180,8 @@ def command(r,p,m):
                 q.update(slot=slots[q['team']],points=0,last=0)
                 slots[q['team']]+=1
                 spawn(q)
-            r.update(phase='jogo',score=[0,0],left=r['duration'],event='')
+            r.pop('swap',None)
+            r.update(phase='jogo',countdown=3,score=[0,0],left=r['duration'],event='')
 
 def snapshot(r):
     keys='id name look team ready points x z yaw hp wait shield flash'.split()
@@ -197,17 +233,19 @@ async def socket(req):
                 m=json.loads(msg.data)
                 op=m['op']
                 if not p and op=='list':
-                    await ws.send_json({'list':[[r0['code'],r0['mode'],len(r0['players']),2*r0['cap']]
+                    await ws.send_json({'list':[[r0['code'],r0['mode'],len(r0['players']),2*r0['cap'],r0['level']]
                        for r0 in rooms.values() if r0['public'] and r0['phase']=='sala']})
                 elif not p and op in ('create','join','resume'):
                     r,p=join(m,ws)
                     req.app[last_state].pop(r['code'],None)
-                    await ws.send_json(dict(id=p['id'],token=p['token'],code=r['code'],boxes=BOXES))
+                    await ws.send_json(dict(id=p['id'],token=p['token'],code=r['code'],level=r['level'],boxes=obstacles(r['level'])))
                 elif p and op=='leave':
                     remove(r,p)
                     p=None
                     break
                 elif p: command(r,p,m)
+            except BusySession as e:
+                await ws.send_json({'error':str(e),'busy':True})
             except (KeyError,TypeError,ValueError,OverflowError,RecursionError) as e:
                 await ws.send_json({'error':str(e) if type(e)==ValueError and op in ('join','create','rename','start','team','resume') else 'Dados inválidos.'})
     finally:
@@ -226,8 +264,10 @@ def app():
     a[last_state]={}
     a.cleanup_ctx.append(life)
     a.router.add_get('/ws',socket)
-    for path in ('index.html','arena.js','ui.js','ui.css','../vendor/three.js'):
-        url='/vendor/three.js' if path.startswith('..') else '/multiplayer/'+path
+    files=['index.html','arena.js','ui.js','ui.css','heliponto.js','../vendor/three.js','../src/malha.js']
+    files.extend(f'../assets/setores/{i}-baixo.bin' for i in range(6))
+    for path in files:
+        url=path[2:] if path.startswith('..') else '/multiplayer/'+path
         async def file(req,path=path): return web.FileResponse(ROOT/path)
         a.router.add_get(url,file)
         if path=='index.html': a.router.add_get('/multiplayer/',file)

@@ -2,27 +2,28 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Maré Morta · Multiplayer</title><link rel="stylesheet" href="ui.css"></head><body>
 <main id="panel">
-<header><a href="../">‹ MARÉ MORTA</a><span>FPSO BOTAFOGO / ONLINE</span></header>
+<header><a href="../">‹ MARÉ MORTA</a><span>FPSO BOTAFOGO / <b id="connection">Conectando…</b></span></header>
 <section id="home">
-<small>01 &nbsp; / &nbsp; CONVÉS CENTRAL</small>
+<small id="invite">FPSO BOTAFOGO &nbsp; / &nbsp; 2 A 6 JOGADORES</small>
 <h1>Multi<span>player</span></h1>
 <label>Nome do jogador<input id="name" maxlength="20" placeholder="Digite seu nome" autocomplete="nickname" required></label>
 <label>Capacete<select id="look"><option value="0">Cor da equipe</option><option value="1">Branco</option><option value="2">Amarelo</option></select></label>
 <div class="cards"><article><h2>Criar sala</h2>
+<select id="level" aria-label="Arena"><option value="heli">Heliponto · Pôr do sol</option><option value="deck">Convés central · Dia</option></select>
 <select id="mode" aria-label="Modalidade"><option value="1">X1 · 5 min · 10 pontos</option><option value="2">2x2 · 8 min · 20 pontos</option><option value="3">3x3 · 10 min · 30 pontos</option><option value="livre">Livre · 2–6 pessoas · 8 min</option></select>
 <label><input type="checkbox" id="public"> Listar como sala pública</label>
 <button class="hot" id="create">Criar sala</button></article>
-<article><h2>Entrar por convite</h2><input id="code" aria-label="Código" placeholder="Código de 6 caracteres" maxlength="6">
+<article><h2>Entrar por convite</h2><input id="code" autocapitalize="characters" autocorrect="off" aria-label="Código" placeholder="Código de 6 caracteres" maxlength="6">
 <button id="join">Entrar na sala</button><button id="list">Ver salas públicas</button></article></div>
 <div id="rooms"></div></section>
 <section id="lobby" hidden><small id="details"></small><h1 id="title"></h1>
-<div class="row"><button id="share">Copiar convite</button><button id="rename">Editar nome</button><button id="team">Trocar equipe</button><button id="leave">Sair</button></div>
+<div class="row"><button id="share">Compartilhar convite</button><button id="rename">Editar nome</button><button id="team">Trocar equipe</button><button id="leave">Sair</button></div>
 <div class="cards"><article><h2>Alfa</h2><div id="alpha"></div></article><article><h2>Bravo</h2><div id="bravo"></div></article></div>
-<p id="event"></p><div class="row"><button id="ready"></button><button class="hot" id="start">Iniciar partida</button><button id="rematch" class="hot">Revanche</button></div>
-<p>WASD para andar, mouse para olhar e clique para emitir um pulso. No celular, arraste à esquerda para andar e à direita para olhar. Acerte três pulsos para pontuar.</p></section>
+<p id="detail"></p><p id="event"></p><p id="progress"></p><div class="row"><button id="ready"></button><button class="hot" id="start">Iniciar partida</button><button id="rematch" class="hot">Revanche</button></div>
+<p>WASD para andar, mouse para olhar, clique ou espaço para emitir um pulso e Tab para ver o placar. No celular, arraste à esquerda para andar e à direita para olhar. Acerte três pulsos para pontuar.</p></section>
 </main>
 <div id="game" hidden><div id="hud"></div><div id="cross"></div><div id="status"></div>
 <button id="quit">Sair</button><button id="board">Placar</button><div id="scores" hidden></div>
-<div id="stick">Mover</div><button id="pulse">Pulso</button></div>
+<div id="feed"></div><div id="count"></div><div id="stick"><i id="knob"></i></div><button id="pulse">Pulso</button></div>
 <output role="status" id="notice" hidden></output>
 <script type="module" src="ui.js"></script></body></html>

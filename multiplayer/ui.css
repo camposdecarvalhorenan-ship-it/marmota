@@ -18,3 +18,22 @@ p,label{color:#bdd4db;font-size:15px;line-height:1.5}#alpha,#bravo,#scores{white
 #pulse,#stick{bottom:17%;width:88px;height:88px;display:grid;place-items:center;border-radius:50%;border:2px solid #ffffffe0;background:#13283299}#pulse{right:6%;background:#fb6933cc}#stick{left:6%;pointer-events:none}
 @media(pointer:fine){#pulse,#stick{display:none}}
 @media(max-width:640px){.cards{grid-template-columns:1fr}main{padding:22px 16px}header{margin-bottom:26px;font-size:10px}article{gap:10px;padding:15px}#hud{top:68px}#status{font-size:12px}}
+#knob{width:32px;height:32px;border-radius:50%;background:#e3fbff;box-shadow:0 0 12px #85e2ff}
+#count,#feed{position:absolute;left:50%;transform:translateX(-50%);color:white;text-shadow:0 2px 9px #031118;font-weight:bold;pointer-events:none;text-align:center}
+#count{top:30%;font-size:clamp(48px,12vh,110px)}
+#feed{top:18%;font-size:14px;background:#07171dbb;border-radius:4px;width:max-content;max-width:90%;padding:6px 10px}
+#feed:empty,#detail:empty{display:none}
+#quit{left:max(10px,env(safe-area-inset-left))}#board{right:max(10px,env(safe-area-inset-right))}
+#quit,#board,#hud{top:max(10px,env(safe-area-inset-top))}
+#status{bottom:max(10px,env(safe-area-inset-bottom))}
+#team:disabled{opacity:.5}
+main{padding-top:max(4vh,env(safe-area-inset-top));padding-left:max(4vw,env(safe-area-inset-left));padding-right:max(4vw,env(safe-area-inset-right));padding-bottom:max(32px,env(safe-area-inset-bottom))}
+@media(max-width:560px){#hud{top:calc(64px + env(safe-area-inset-top))}#feed{top:calc(108px + env(safe-area-inset-top))}#lobby .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#lobby article{padding:10px;font-size:13px}#lobby button{font-size:14px;padding:10px}#lobby .row{justify-content:flex-start}}
+@media(max-height:500px){#feed{top:15%}#scores{font-size:13px;line-height:1.5}#stick,#pulse{bottom:13%}}
+
+#connection{color:#7dddb9;text-transform:uppercase}
+.invite .cards article:last-child{order:-1;border-color:#f68c52}
+.invite #create{background:#163843;color:white;border-color:#53717a}
+#progress{color:#8de0ff;font:14px monospace}
+#scores{max-width:95vw;min-width:0;width:max-content;overflow-wrap:anywhere}
+@media(max-width:560px){.invite h1{font-size:32px;margin:8px 0 16px}.invite .cards{margin:12px 0}}

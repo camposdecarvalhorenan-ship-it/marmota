@@ -1,6 +1,7 @@
+import {heliponto} from './heliponto.js'
 import * as T from '../vendor/three.js'
 const $=id=>document.getElementById(id)
-export function arena(root,boxes,send){
+export function arena(root,boxes,send,level){
   const scene=new T.Scene(),cam=new T.PerspectiveCamera(72,1,.05,180)
   scene.background=new T.Color(0x87adbe)
   scene.fog=new T.FogExp2(0x95bece,.014)
@@ -22,7 +23,10 @@ export function arena(root,boxes,send){
     o.scale.set(w,h,d);o.position.set(x,y,z);parent.add(o);return o
   }
   const steel=0x405566,light=0xc4d5d5,yellow=0xffae21,teams=[0x0099ff,0xf95616]
-  block(scene,0x18506a,0,-5,0,230,.1,230)
+  block(scene,0x18506a,0,level==='heli'?-22.8:-5,0,250,.1,250)
+  if(level==='heli'){
+    heliponto(scene,block,teams).catch(()=>{$('detail').textContent='Heliponto · cenário simplificado'})
+  }else{
   block(scene,0x344b53,0,-.25,0,24,.5,32)
   for(let i=-15;i<=15;i+=2)block(scene,0x253942,0,.003,i,24,.006,.035)
   for(const s of [-1,1]){
@@ -43,6 +47,7 @@ export function arena(root,boxes,send){
     block(scene,steel,s*14,6,s*6,.8,14,.8)
     block(scene,yellow,s*14,13,s*2,1,1,13)
     block(scene,steel,s*14,11.6,-s*4,.08,2,.08)
+  }
   }
   for(const [x,z,w,d] of boxes){
     const c=x*z>0?0x235874:0x995238
@@ -77,11 +82,17 @@ export function arena(root,boxes,send){
     return g
   }
   let tapped=false,active=false,yaw=0,fire=false,move=null,look=null,a=0,b=0,last=0,frame,flash=0
+  let countdown=0,prior=0,feedTimer,previousPoints=0,previousHealth=100
+  const knob=$('knob'),stick=$('stick')
+  function resetPad(){
+    knob.style.transform=''
+    stick.style.left=stick.style.top=stick.style.bottom=''
+  }
   const models=new Map(),keys=new Set()
-  function clear(){keys.clear();tapped=fire=false;a=b=0;look=move=null}
+  function clear(){resetPad();keys.clear();tapped=fire=false;a=b=0;look=move=null}
   function stop(){
     if(!active)return
-    active=false;cancelAnimationFrame(frame);clear()
+    active=false;clearTimeout(feedTimer);$('feed').textContent='';cancelAnimationFrame(frame);clear()
     if(document.pointerLockElement)document.exitPointerLock()
     for(const g of models.values()){
       scene.remove(g)
@@ -90,17 +101,20 @@ export function arena(root,boxes,send){
     models.clear();$('scores').hidden=true
   }
   window.addEventListener('blur',clear)
-  window.addEventListener('keydown',e=>{if(active)keys.add(e.code)})
-  window.addEventListener('keyup',e=>keys.delete(e.code))
+  window.addEventListener('keydown',e=>{if(active){keys.add(e.code);if(e.code==='Space')e.preventDefault();if(e.code==='Tab'){e.preventDefault();$('scores').hidden=false}}})
+  window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='Tab')$('scores').hidden=true})
   $('board').onclick=()=>$('scores').hidden=!$('scores').hidden
   root.onpointerdown=e=>{
-    if(!active||e.target.closest('button')&&e.target!==$('pulse'))return
+    if(!active||countdown>0||e.target.closest('button')&&e.target!==$('pulse'))return
     root.setPointerCapture(e.pointerId)
     if(e.pointerType==='mouse'){
       if(!document.pointerLockElement)render.domElement.requestPointerLock?.()?.catch(()=>{})
       tapped=fire=true
     }else if(e.target===$('pulse'))tapped=fire=true
-    else if(e.clientX<innerWidth*.46)move={id:e.pointerId,x:e.clientX,y:e.clientY}
+    else if(e.clientX<innerWidth*.46){
+      move={id:e.pointerId,x:e.clientX,y:e.clientY}
+      stick.style.left=(move.x-44)+'px';stick.style.top=(move.y-44)+'px';stick.style.bottom='auto'
+    }
     else look={id:e.pointerId,x:e.clientX}
   }
   window.addEventListener('pointermove',e=>{
@@ -109,18 +123,23 @@ export function arena(root,boxes,send){
     else if(e.pointerId===move?.id){
       a=Math.max(-1,Math.min(1,(e.clientX-move.x)/46))
       b=Math.max(-1,Math.min(1,(move.y-e.clientY)/46))
+      const length=Math.max(1,Math.hypot(a,b))
+      knob.style.transform='translate('+a*28/length+'px,'+(-b*28/length)+'px)'
     }else if(e.pointerId===look?.id){yaw-=(e.clientX-look.x)*.008;look.x=e.clientX}
   })
   window.addEventListener('pointerup',release)
   window.addEventListener('pointercancel',release)
   function release(e){
-    if(e.pointerId===move?.id){move=null;a=b=0}
+    if(e.pointerId===move?.id){move=null;a=b=0;resetPad()}
     else if(e.pointerId===look?.id)look=null
     else fire=false
   }
   function draw(t){
     if(!active)return
-    if(t-last>=40){
+    const blend=1-Math.exp(-Math.min(t-prior,120)/35)
+    prior=t
+    for(const g of models.values())g.position.lerp(g.userData.destination,blend)
+    if(t-last>=40&&countdown<=0){
       send('move',{a:a+keys.has('KeyD')-keys.has('KeyA'),b:b+keys.has('KeyW')-keys.has('KeyS'),yaw,fire:tapped||fire||keys.has('Space')})
       tapped=false;last=t
     }
@@ -129,14 +148,30 @@ export function arena(root,boxes,send){
     frame=requestAnimationFrame(draw)
   }
   function update(m,self){
-    if(!active){active=true;yaw=self.yaw;frame=requestAnimationFrame(draw)}
+    if(!active){
+      active=true;yaw=self.yaw;previousPoints=self.points;previousHealth=self.hp
+      frame=requestAnimationFrame(draw)
+    }
+    countdown=m.countdown
+    $('count').textContent=countdown>0?Math.ceil(countdown):''
+    if(self.hp<previousHealth)root.animate?.([{boxShadow:'inset 0 0 72px #ff5426'},{boxShadow:'none'}],300)
+    previousHealth=self.hp
+    const points=m.score[0]+m.score[1]
+    if(points>previousPoints){
+      $('feed').textContent=m.event
+      clearTimeout(feedTimer);feedTimer=setTimeout(()=>$('feed').textContent='',2300)
+    }
+    previousPoints=points
     if(self.wait>0)yaw=self.team?Math.PI:0
     cam.position.set(self.x,1.5,self.z)
     for(const p of m.players){
       if(p.id===self.id)continue
       if(!models.has(p.id))models.set(p.id,avatar(p,p.team===self.team))
       const g=models.get(p.id)
-      g.position.set(p.x,0,p.z);g.rotation.y=p.yaw;g.visible=p.hp>0
+      const target=g.userData.destination??=new T.Vector3()
+      target.set(p.x,0,p.z)
+      if(!g.visible||g.position.distanceToSquared(target)>1.5)g.position.copy(target)
+      g.rotation.y=p.yaw;g.visible=p.hp>0
     }
     const sec=Math.ceil(m.left)
     $('hud').textContent='ALFA '+m.score[0]+'  /  '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')+'  /  '+m.score[1]+' BRAVO'

@@ -19,12 +19,12 @@ class Multiplayer(AioHTTPTestCase):
     async def send(self,w,op,**args):
         await w.send_json(dict(op=op,**args))
 
-    async def match(self,mode,n):
+    async def match(self,mode,n,level='deck'):
         sockets=[]
         for i in range(n):
             w=await self.connect()
             if not i:
-                await self.send(w,'create',name='Teste 0',mode=mode)
+                await self.send(w,'create',name='Teste 0',mode=mode,level=level)
             else:
                 await self.send(w,'join',name='Teste '+str(i),code=code)
             ack=await self.receive(w,'token')
@@ -62,7 +62,11 @@ class Multiplayer(AioHTTPTestCase):
         await self.send(b,'rename',name='Á B')
         await self.receive(b,'error')
         await self.send(b,'team')
-        await self.receive(b,'error')
+        pending=await self.receive(b,'swap',uid)
+        self.assertFalse(pending['players'][1]['ready'])
+        await self.send(a,'team')
+        state=await self.receive(a,'event','Á B mudou de equipe.')
+        self.assertEqual([p['team'] for p in state['players']],[1,0])
         c=await self.connect()
         await self.send(c,'join',name='Extra',code=code)
         await self.receive(c,'error')
@@ -72,11 +76,18 @@ class Multiplayer(AioHTTPTestCase):
 
     async def test_return_and_score(self):
         (a,b),r,ack=await self.match('1',2)
+        contender=await self.connect()
+        await self.send(contender,'resume',code=r['code'],token='errado')
+        await self.receive(contender,'error')
+        await self.send(contender,'resume',code=r['code'],token=ack['token'])
+        await self.receive(contender,'busy',True)
+        await contender.close()
         await b.close()
         await asyncio.sleep(.1)
         c=await self.connect()
         await self.send(c,'resume',code=r['code'],token=ack['token'])
         self.assertEqual((await self.receive(c,'token'))['id'],ack['id'])
+        r['countdown']=0
         p,q=r['players'].values()
         self.assertTrue(blocked(6,8))
         p.update(input=(0,0,0,True),last=clock())
@@ -89,3 +100,24 @@ class Multiplayer(AioHTTPTestCase):
         self.assertEqual((await self.receive(c,'phase','sala'))['score'],[0,0])
         await a.close()
         await c.close()
+
+    async def test_heli(self):
+        sockets,r,ack=await self.match('3',6,'heli')
+        self.assertEqual(ack['level'],'heli')
+        self.assertTrue(blocked(8,8,'heli'))
+        self.assertFalse(blocked(0,0,'heli'))
+        for p in r['players'].values():
+            self.assertFalse(blocked(p['x'],p['z'],'heli'))
+        tick(r,.05)
+        self.assertEqual(r['left'],600)
+        self.assertGreater(r['countdown'],0)
+        for w in sockets: await w.close()
+
+    async def test_public(self):
+        a,b=await self.connect(),await self.connect()
+        await self.send(a,'create',name='Teste',mode='2',level='heli',public=True)
+        ack=await self.receive(a,'token')
+        await self.send(b,'list')
+        self.assertEqual((await self.receive(b,'list'))['list'],[[ack['code'],'2',1,4,'heli']])
+        await a.close()
+        await b.close()

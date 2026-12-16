@@ -37,3 +37,31 @@ main{padding-top:max(4vh,env(safe-area-inset-top));padding-left:max(4vw,env(safe
 #progress{color:#8de0ff;font:14px monospace}
 #scores{max-width:95vw;min-width:0;width:max-content;overflow-wrap:anywhere}
 @media(max-width:560px){.invite h1{font-size:32px;margin:8px 0 16px}.invite .cards{margin:12px 0}}
+#home h1{font-size:clamp(32px,6vw,60px);margin:8px 0 18px}
+header{margin-bottom:24px}
+.profile,.fastline,.bycode,.options{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px;align-items:end}
+.profile label{min-width:0}.profile select{margin-top:8px}
+.actions{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+.fastline{grid-template-columns:100px 1fr}
+#quick{text-transform:uppercase;letter-spacing:1.4px}
+.fast p,details p{color:#a3bbc3;font-size:13px;margin:7px 0 0}
+.invite .bycode{order:-1}
+details{border-block:1px solid #33525f;padding:15px 0}
+summary{font-weight:bold;cursor:pointer;color:#d7f3fb}
+.options{padding-top:13px;align-items:center}
+input[type=checkbox]{accent-color:#ff864c;width:17px;height:17px;vertical-align:middle}
+.finder{margin:22px 0 12px}.filters{margin-bottom:10px}
+#filter,#list{font-size:14px;padding:9px 12px;width:auto}
+#rooms{margin-bottom:20px;line-height:1.45;color:#b7d4db;font-size:14px}
+.room{display:grid;grid-template-columns:1fr 1.5fr auto;gap:5px;align-items:center;padding:10px 14px;border-bottom:1px solid #2c4952;background:#0a202b}
+.room strong{color:white;font:700 15px monospace}
+#rooms button{margin:0;width:118px;font-size:14px;padding:10px 4px;background:#174339;color:#a2f5cb;border-color:#327860}
+#rooms button:disabled{background:transparent;color:#b1c3cd;border-color:transparent;cursor:default}
+#ranking{line-height:1.9;font-size:14px;padding-inline-start:22px;overflow-wrap:anywhere}
+@media(max-width:600px){
+.profile{grid-template-columns:1.3fr 1fr}.profile select,.profile input{padding-inline:7px}
+.options{grid-template-columns:1fr}.bycode{grid-template-columns:1fr 1.35fr}
+.bycode button,.bycode input{padding-inline:7px}.bycode button{font-size:14px}
+.room{grid-template-columns:1fr auto}.room span{grid-column:1}.room button{grid-row:1/3;grid-column:2}
+#rooms button{width:105px}.room{padding:10px}.filters{gap:5px}
+}

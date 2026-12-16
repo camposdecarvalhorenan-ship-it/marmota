@@ -2,6 +2,14 @@
 
 Beta de arena independente em Three.js. A campanha continua local. O servidor mantém as salas em memória em um único processo. Reiniciar encerra as partidas. Não há cadastro, classificação persistente, voz nem infectados. O nome identifica o jogador dentro da sala e não comprova identidade.
 
+## Partida rápida e salas públicas
+
+Jogar agora busca o modo selecionado entre as salas públicas que ainda aguardam jogadores. Prioriza a mais cheia, evita apelidos repetidos e reservas de reconexão e coloca o participante no time menor. Sem uma sala compatível, abre uma pública no Heliponto. Nas salas criadas pela busca rápida, a contagem começa assim que todos os jogadores necessários confirmam presença. Salas personalizadas mantêm o início pelo anfitrião.
+
+As salas personalizadas são públicas por padrão. Marque Sala privada para restringir o acesso a quem tiver o código ou link. A lista é atualizada a cada três segundos enquanto o menu está visível. Salas lotadas, em partida, em reconexão ou encerradas ficam com a entrada desativada. Uma vaga pode ser ocupada antes do próximo ciclo de atualização. O servidor sempre confere o limite ao receber o pedido.
+
+O ranking mostra os dez melhores resultados individuais de rodadas públicas concluídas, em pontos brutos, sem somar apelidos iguais. O servidor mantém os resultados em memória até reiniciar. Partidas privadas ficam fora do ranking e da busca.
+
 ## Arenas e convites
 
 O anfitrião escolhe o Convés Central ou o Heliponto ao criar a sala. A segunda arena reutiliza os seis primeiros setores simplificados da popa da campanha, com um piso circular e obstáculos próprios para a partida. Se o carregamento da malha falhar, o cenário básico permanece disponível. Quando uma equipe está cheia, Trocar equipe envia um pedido que um jogador do outro lado pode aceitar. Ambos precisam reconfirmar presença. Há três segundos de contagem antes do início da rodada.

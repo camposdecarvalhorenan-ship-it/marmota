@@ -6,16 +6,30 @@
 <section id="home">
 <small id="invite">FPSO BOTAFOGO &nbsp; / &nbsp; 2 A 6 JOGADORES</small>
 <h1>Multi<span>player</span></h1>
-<label>Nome do jogador<input id="name" maxlength="20" placeholder="Digite seu nome" autocomplete="nickname" required></label>
-<label>Capacete<select id="look"><option value="0">Cor da equipe</option><option value="1">Branco</option><option value="2">Amarelo</option></select></label>
-<div class="cards"><article><h2>Criar sala</h2>
+<div class="profile"><label>Nome do jogador<input id="name" maxlength="20" placeholder="Digite seu nome" autocomplete="nickname" required></label>
+<label>Capacete<select id="look"><option value="0">Cor da equipe</option><option value="1">Branco</option><option value="2">Amarelo</option></select></label></div>
+<div class="actions">
+<div class="fast">
+<div class="fastline"><select id="qmode" aria-label="Modalidade da partida rápida"><option value="1">X1</option><option value="2">2x2</option><option value="3">3x3</option></select>
+<button class="hot" id="quick">Jogar agora</button></div>
+<p>Entre em uma sala pública ou abra uma automaticamente. Em partidas públicas, seu nome e seus pontos podem aparecer no ranking.</p>
+</div>
+<div class="bycode"><input id="code" autocapitalize="characters" autocorrect="off" aria-label="Código da sala" placeholder="Código da sala" maxlength="6">
+<button id="join">Entrar com código</button></div>
+<details id="custom"><summary>Criar sala personalizada</summary>
+<div class="options">
 <select id="level" aria-label="Arena"><option value="heli">Heliponto · Pôr do sol</option><option value="deck">Convés central · Dia</option></select>
 <select id="mode" aria-label="Modalidade"><option value="1">X1 · 5 min · 10 pontos</option><option value="2">2x2 · 8 min · 20 pontos</option><option value="3">3x3 · 10 min · 30 pontos</option><option value="livre">Livre · 2–6 pessoas · 8 min</option></select>
-<label><input type="checkbox" id="public"> Listar como sala pública</label>
-<button class="hot" id="create">Criar sala</button></article>
-<article><h2>Entrar por convite</h2><input id="code" autocapitalize="characters" autocorrect="off" aria-label="Código" placeholder="Código de 6 caracteres" maxlength="6">
-<button id="join">Entrar na sala</button><button id="list">Ver salas públicas</button></article></div>
-<div id="rooms"></div></section>
+<label><input type="checkbox" id="private"> Sala privada · só por convite</label>
+<button id="create">Criar sala pública</button></div></details>
+</div>
+<div class="row finder"><h2>Salas públicas</h2><button id="list">Atualizar</button></div>
+<div class="row filters"><select id="filter" aria-label="Filtrar salas"><option value="">Todos os modos</option><option value="1">X1</option><option value="2">2x2</option><option value="3">3x3</option><option value="livre">Livre</option></select>
+<label><input type="checkbox" id="available"> Só com vaga</label></div>
+<div id="rooms">Buscando salas…</div>
+<details><summary>Ranking · Top 10</summary>
+<p>Melhores pontuações individuais por partida pública desde a última reinicialização do servidor. Um nome pode aparecer mais de uma vez.</p>
+<ol id="ranking"></ol></details></section>
 <section id="lobby" hidden><small id="details"></small><h1 id="title"></h1>
 <div class="row"><button id="share">Compartilhar convite</button><button id="rename">Editar nome</button><button id="team">Trocar equipe</button><button id="leave">Sair</button></div>
 <div class="cards"><article><h2>Alfa</h2><div id="alpha"></div></article><article><h2>Bravo</h2><div id="bravo"></div></article></div>

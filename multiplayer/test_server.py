@@ -1,10 +1,11 @@
 import unittest, asyncio, os
 from aiohttp.test_utils import AioHTTPTestCase
-from server import app, rooms, tick, blocked, clock
+from server import app, rooms, tick, blocked, clock, ranking
 
 class Multiplayer(AioHTTPTestCase):
     async def get_application(self):
         rooms.clear()
+        ranking.clear()
         return app()
 
     async def connect(self):
@@ -51,7 +52,7 @@ class Multiplayer(AioHTTPTestCase):
         a,b=await self.connect(),await self.connect()
         await self.send(a,'create',name='  ',mode='1')
         await self.receive(a,'error')
-        await self.send(a,'create',name='Á  B',mode='1')
+        await self.send(a,'create',name='Á  B',mode='1',public=False)
         code=(await self.receive(a,'token'))['code']
         await self.send(b,'list')
         self.assertEqual((await self.receive(b,'list'))['list'],[])
@@ -118,6 +119,81 @@ class Multiplayer(AioHTTPTestCase):
         await self.send(a,'create',name='Teste',mode='2',level='heli',public=True)
         ack=await self.receive(a,'token')
         await self.send(b,'list')
-        self.assertEqual((await self.receive(b,'list'))['list'],[[ack['code'],'2',1,4,'heli']])
+        self.assertEqual((await self.receive(b,'list'))['list'],[[ack['code'],'2',1,4,'heli','open']])
         await a.close()
         await b.close()
+
+    async def test_quick_concurrent(self):
+        sockets=[await self.connect() for _ in range(7)]
+        await asyncio.gather(*(self.send(w,'quick',mode='3',name=f'Pessoa {i}')
+                               for i,w in enumerate(sockets)))
+        acks=await asyncio.gather(*(self.receive(w,'token') for w in sockets))
+        self.assertEqual(len(set(a['code'] for a in acks)),2)
+        self.assertEqual(sorted(len(r['players']) for r in rooms.values()),[1,6])
+        for r in rooms.values():
+            self.assertTrue(r['quick'] and r['public'])
+            self.assertLessEqual(abs(sum(1 if p['team'] else -1 for p in r['players'].values())),1)
+        for w in sockets: await w.close()
+
+    async def test_quick_filters(self):
+        sockets=[await self.connect() for _ in range(7)]
+        async def enter(i,op,name,mode,**options):
+            await self.send(sockets[i],op,mode=mode,name=name,**options)
+            return (await self.receive(sockets[i],'token'))['code']
+        private=await enter(0,'create','Pessoa 0','2',public=False)
+        other=await enter(1,'create','Pessoa 1','1')
+        first=await enter(2,'quick','Pessoa 2','2')
+        self.assertNotIn(first,[private,other])
+        second=await enter(3,'quick','pessoa 2','2')
+        self.assertNotEqual(first,second)
+        await enter(4,'join','Pessoa 4','2',code=second)
+        self.assertEqual(await enter(5,'quick','Pessoa 5','2'),second)
+        await self.send(sockets[6],'quick',mode='livre',name='Teste')
+        await self.receive(sockets[6],'error')
+        for w in sockets: await w.close()
+
+    async def test_quick_states_and_ranking(self):
+        a,b,viewer=await self.connect(),await self.connect(),await self.connect()
+        async def directory(status):
+            await self.send(viewer,'list')
+            data=await self.receive(viewer,'list')
+            self.assertEqual(data['list'][0][-1],status)
+            return data
+        await self.send(a,'quick',name='Pessoa A',mode='1')
+        code=(await self.receive(a,'token'))['code']
+        await directory('open')
+        await self.send(b,'quick',name='Pessoa B',mode='1')
+        self.assertEqual((await self.receive(b,'token'))['code'],code)
+        await directory('full')
+        for w in (a,b): await self.send(w,'ready')
+        await self.receive(a,'phase','jogo')
+        await directory('jogo')
+        r=rooms[code]
+        r['countdown']=0
+        r['players'][r['host']]['points']=2
+        r['left']=0
+        await self.receive(a,'phase','fim')
+        data=await directory('fim')
+        self.assertEqual(data['ranking'],[['Pessoa A',2,'1','deck']])
+        for w in (a,b,viewer): await w.close()
+
+    async def test_private_round(self):
+        a,b,c=await self.connect(),await self.connect(),await self.connect()
+        await self.send(a,'create',mode='1',name='Pessoa A',public=False)
+        code=(await self.receive(a,'token'))['code']
+        await self.send(b,'join',code=code,name='Pessoa B')
+        await self.receive(b,'token')
+        for w in (a,b):
+            await self.send(w,'ready')
+            while True:
+                state=await self.receive(w,'players')
+                if sum(q['ready'] for q in state['players'])>=(1 if w is a else 2): break
+        await self.send(a,'start')
+        await self.receive(b,'phase','jogo')
+        r=rooms[code]
+        r['players'][r['host']]['points']=4
+        r.update(countdown=0,left=0)
+        await self.receive(a,'phase','fim')
+        await self.send(c,'list')
+        self.assertEqual(await self.receive(c,'list'),dict(list=[],ranking=[]))
+        for w in (a,b,c): await w.close()

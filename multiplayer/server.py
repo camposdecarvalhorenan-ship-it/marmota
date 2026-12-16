@@ -14,6 +14,7 @@ def obstacles(level):
     return HELIPAD if level=='heli' else BOXES
 
 rooms = {}
+ranking = []
 clock = time.monotonic
 
 def name_of(value):
@@ -79,6 +80,12 @@ def tick(r,dt):
                 if max(r['score'])>=r['goal']: break
     if not r['left'] or max(r['score'])>=r['goal']:
         r['phase']='fim'
+        if r['public']:
+            # Uma entrada por desempenho. Apelidos não são contas.
+            ranking.extend([p['name'],p['points'],r['mode'],r['level']]
+                           for p in ps if p['points']>0)
+            ranking.sort(key=lambda row:-row[1])
+            del ranking[10:]
 
 def remove(r,p):
     ps=r['players']
@@ -94,6 +101,25 @@ def remove(r,p):
         for q in ps.values(): q['ready']=False
     else: r['event']=p['name']+' saiu.'
 
+def availability(r):
+    if r['phase']!='sala': return r['phase']
+    if len(r['players'])>=2*r['cap']: return 'full'
+    if not any(p['ws'] for p in r['players'].values()): return 'offline'
+    return 'open'
+
+def directory():
+    rows=[[r['code'],r['mode'],len(r['players']),2*r['cap'],r['level'],availability(r)]
+          for r in rooms.values() if r['public']]
+    return sorted(rows,key=lambda row:(row[5]!='open',row[3]-row[2]))
+
+def find_room(mode,name):
+    # A busca e a reserva são síncronas no mesmo ciclo do servidor.
+    candidates=[r for r in rooms.values()
+                if r['public'] and r['mode']==mode and availability(r)=='open'
+                and all(q['name'].casefold()!=name.casefold() and q['ws']
+                        for q in r['players'].values())]
+    return max(candidates,key=lambda r:len(r['players']),default=None)
+
 class BusySession(ValueError):
     pass
 
@@ -105,11 +131,16 @@ def join(m,ws):
         if not p or (not p['ws'] and clock()>=p['expires']): raise ValueError('Sessão expirada.')
         if p['ws']: raise BusySession('Esta vaga está em uso em outra aba.')
         p.update(ws=ws,last=0)
+        if r['quick'] and r['phase']=='sala': p['ready']=False
         return r,p
     n=name_of(m.get('name'))
     uid=secrets.token_hex(6)
-    if m['op']=='create':
-        mode=str(m.get('mode'))
+    mode=str(m.get('mode'))
+    quick=m['op']=='quick'
+    if quick:
+        if mode not in ('1','2','3'): raise ValueError('Escolha X1, 2x2 ou 3x3.')
+        r=find_room(mode,n)
+    if m['op']=='create' or (quick and r is None):
         if mode not in MODES or len(rooms)>=100: raise ValueError('Sala indisponível.')
         cap,duration,goal=MODES[mode]
         level='heli' if m.get('level')=='heli' else 'deck'
@@ -117,7 +148,7 @@ def join(m,ws):
             code=''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(6))
             if code not in rooms: break
         r=rooms[code]=dict(code=code,level=level,mode=mode,cap=cap,duration=duration,goal=goal,
-            public=m.get('public') is True,phase='sala',players={},host=uid,score=[0,0],left=duration)
+            quick=quick,public=quick or m.get('public',True) is True,phase='sala',players={},host=uid,score=[0,0],left=duration)
     if not r or r['phase']!='sala': raise ValueError('Sala inexistente ou em partida.')
     ps=list(r['players'].values())
     if any(q['name'].casefold()==n.casefold() for q in ps): raise ValueError('Nome já utilizado nesta sala.')
@@ -171,18 +202,22 @@ def command(r,p,m):
                 r.pop('swap')
                 r['event']='Troca cancelada.'
             p['ready']=not p['ready']
+            if r['quick'] and len(ps)==2*r['cap'] and all(q['ready'] and q['ws'] for q in ps):
+                start_game(r,ps)
         elif op=='start' and p['id']==r['host']:
             if len(set(q['team'] for q in ps))!=2 or (r['mode']!='livre' and len(ps)!=2*r['cap']):
                 raise ValueError('Complete as equipes. Use Livre para times desiguais.')
             if not all(q['ready'] and q['ws'] for q in ps): raise ValueError('Todos precisam estar prontos.')
-            slots=[0,0]
-            for q in ps:
-                q.update(slot=slots[q['team']],points=0,last=0)
-                slots[q['team']]+=1
-                spawn(q)
-            r.pop('swap',None)
-            r.update(phase='jogo',countdown=3,score=[0,0],left=r['duration'],event='')
+            start_game(r,ps)
 
+def start_game(r,ps):
+    slots=[0,0]
+    for q in ps:
+        q.update(slot=slots[q['team']],points=0,last=0)
+        slots[q['team']]+=1
+        spawn(q)
+    r.pop('swap',None)
+    r.update(phase='jogo',countdown=3,score=[0,0],left=r['duration'],event='')
 def snapshot(r):
     keys='id name look team ready points x z yaw hp wait shield flash'.split()
     return {**r,'players':[{**{k:p[k] for k in keys},'online':bool(p['ws'])} for p in r['players'].values()]}
@@ -233,9 +268,8 @@ async def socket(req):
                 m=json.loads(msg.data)
                 op=m['op']
                 if not p and op=='list':
-                    await ws.send_json({'list':[[r0['code'],r0['mode'],len(r0['players']),2*r0['cap'],r0['level']]
-                       for r0 in rooms.values() if r0['public'] and r0['phase']=='sala']})
-                elif not p and op in ('create','join','resume'):
+                    await ws.send_json({'list':directory(),'ranking':ranking})
+                elif not p and op in ('create','quick','join','resume'):
                     r,p=join(m,ws)
                     req.app[last_state].pop(r['code'],None)
                     await ws.send_json(dict(id=p['id'],token=p['token'],code=r['code'],level=r['level'],boxes=obstacles(r['level'])))
@@ -247,9 +281,11 @@ async def socket(req):
             except BusySession as e:
                 await ws.send_json({'error':str(e),'busy':True})
             except (KeyError,TypeError,ValueError,OverflowError,RecursionError) as e:
-                await ws.send_json({'error':str(e) if type(e)==ValueError and op in ('join','create','rename','start','team','resume') else 'Dados inválidos.'})
+                await ws.send_json({'error':str(e) if type(e)==ValueError and op in ('join','create','quick','rename','start','team','resume') else 'Dados inválidos.'})
     finally:
-        if p: p.update(ws=None,expires=clock()+30,last=0)
+        if p:
+            p.update(ws=None,expires=clock()+30,last=0)
+            if r['phase']=='sala': p['ready']=False
         await ws.close()
     return ws
 

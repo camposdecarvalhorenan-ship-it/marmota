@@ -33,16 +33,60 @@ function send(op,data={}){
   if(ws.readyState===1)ws.send(JSON.stringify({op,...data}))
   else if(op!=='move')notice('Reconectando…')
 }
+let roomData=[],lastList=''
+function refresh(){
+  if(!me&&!session&&!leaving&&ws.readyState===1&&!document.hidden)send('list')
+}
+function showRooms(){
+  const root=$('rooms'),filter=$('filter').value
+  const names={open:'Entrar',full:'Lotada',jogo:'Em partida',fim:'Encerrada',offline:'Reconectando'}
+  const rows=roomData.filter(([,mode,,,,status])=>(!filter||filter===mode)&&(!$('available').checked||status==='open'))
+  const key=JSON.stringify(rows)
+  if(key===lastList)return
+  lastList=key
+  root.replaceChildren()
+  for(const [code,mode,count,max,level,status] of rows){
+    const row=document.createElement('div'),title=document.createElement('strong')
+    const info=document.createElement('span'),button=document.createElement('button')
+    row.className='room'
+    title.textContent=code+' · '+label(mode)
+    info.textContent=mapName(level)+' · '+count+'/'+max
+    button.textContent=names[status]||'Aguarde'
+    button.disabled=status!=='open'
+    button.onclick=()=>{$('code').value=code;enter('join')}
+    button.setAttribute('aria-label',button.textContent+' · '+code)
+    row.append(title,info,button)
+    root.append(row)
+  }
+  if(!rows.length)root.textContent=roomData.length?'Nenhuma sala com esses filtros.':'Sem salas públicas. Toque em Jogar agora para abrir uma.'
+}
+function showRanking(rows){
+  const list=$('ranking')
+  list.replaceChildren()
+  for(const [name,points,mode,level] of rows){
+    const li=document.createElement('li')
+    li.textContent=name+' · '+points+' pts · '+label(mode)+' · '+mapName(level)
+    list.append(li)
+  }
+  if(!rows.length)list.textContent='Ainda não há pontuações.'
+}
+setInterval(refresh,3000)
+document.addEventListener('visibilitychange',refresh)
+$('available').onchange=$('filter').onchange=showRooms
+$('private').onchange=()=>$('create').textContent=$('private').checked?'Criar sala privada':'Criar sala pública'
+$('list').onclick=refresh
+$('code').onkeydown=e=>{if(e.key==='Enter')enter('join')}
 function connect(){
   ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws')
   ws.onopen=()=>{
     $('connection').textContent='Online'
     if(session)send('resume',session)
-    else retry=0
+    else {retry=0;refresh()}
   }
   ws.onclose=()=>{
     if(leaving)return
     $('connection').textContent='Reconectando…'
+    lastList='';$('rooms').textContent='Aguardando conexão…'
     notice('Sem conexão. Tentando reconectar…')
     setTimeout(connect,Math.min(3000,500+retry++*400))
   }
@@ -62,14 +106,9 @@ function connect(){
       return notice(m.error)
     }
     if(m.list){
-      $('rooms').replaceChildren()
-      for(const [code,mode,count,max,level] of m.list){
-        const b=document.createElement('button')
-        b.textContent=mapName(level)+' · '+code+' · '+label(mode)+' · '+count+'/'+max
-        b.onclick=()=>{$('code').value=code;enter('join')}
-        $('rooms').append(b)
-      }
-      if(!m.list.length)notice('Nenhuma sala pública aberta.')
+      roomData=m.list
+      showRooms()
+      showRanking(m.ranking||[])
       return
     }
     if(m.token){
@@ -111,6 +150,7 @@ function lobby(m,self){
   const end=m.phase==='fim',host=me===m.host
   const total=m.players.length,ready=m.players.filter(p=>p.ready&&p.online).length
   $('progress').textContent=end?'':ready+' de '+total+' prontos · '+(host?'Você organiza a sala':'A estrela indica o anfitrião')
+  if(!end&&m.quick)$('progress').textContent=ready+' de '+(2*m.cap)+' prontos · A partida começa quando todos confirmarem.'
   const requester=m.players.find(p=>p.id===m.swap)
   $('team').textContent=!requester?'Trocar equipe':requester.id===me?'Cancelar troca':requester.team!==self.team?'Aceitar troca':'Troca pendente'
   $('team').disabled=!!requester&&requester.team===self.team&&requester.id!==me
@@ -124,7 +164,7 @@ function lobby(m,self){
   const best=Math.max(...m.players.map(p=>p.points))
   $('event').textContent=end?((m.score[0]===m.score[1]?'Empate':m.score[0]>m.score[1]?'Vitória Alfa':'Vitória Bravo')+(best?' · MVP '+m.players.filter(p=>p.points===best).map(p=>p.name).join(', '):'')):m.event
   for(const k of ['team','rename','ready','share'])$(k).hidden=end
-  $('start').hidden=end||!host
+  $('start').hidden=end||!host||m.quick
   $('rematch').hidden=!end||!host
   $('ready').textContent=self.ready?'Cancelar pronto':'Estou pronto'
 }
@@ -132,10 +172,12 @@ function enter(op){
   const name=$('name').value.trim()
   if(session&&!me)return notice('Aguarde a reconexão da partida.')
   if(!name){$('name').focus();return notice('Digite seu nome para jogar.')}
-  send(op,{name,level:$('level').value,look:$('look').value,code:op==='join'?$('code').value:'',mode:$('mode').value,public:$('public').checked})
+  if(op==='quick')return send(op,{name,mode:$('qmode').value,look:$('look').value,level:'heli'})
+  if(op==='join'&&$('code').value.trim().length!==6)return notice('Digite os seis caracteres do código.')
+  send(op,{name,level:$('level').value,look:$('look').value,code:op==='join'?$('code').value:'',mode:$('mode').value,public:!$('private').checked})
 }
-for(const k of ['join','create'])$(k).onclick=()=>enter(k)
-for(const k of ['team','ready','start','list','rematch'])$(k).onclick=()=>send(k)
+for(const k of ['join','create','quick'])$(k).onclick=()=>enter(k)
+for(const k of ['team','ready','start','rematch'])$(k).onclick=()=>send(k)
 $('rename').onclick=()=>{
   const name=prompt('Nome do jogador',state.players.find(p=>p.id===me).name)
   if(name)send('rename',{name})
